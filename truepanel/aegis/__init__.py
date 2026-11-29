@@ -79,6 +79,10 @@ from .promotion_gate import (
     evaluate_manual_promotion,
 )
 from .rehearsal import rehearse_recovery_paths
+from .recovery_root_publication_quorum import (
+    build_publication_statement,
+    evaluate_publication_quorum,
+)
 from .reliability import AegisReliabilityEngine
 from .requalification import (
     classify_platform_transition,
@@ -352,10 +356,12 @@ __all__ = [
     "build_anchor_custody_statement",
     "build_custodian_root",
     "build_compromise_recovery_statement",
+    "build_publication_statement",
     "build_rotation_statement",
     "evaluate_threshold_anchor_custody",
     "evaluate_custodian_root_rotation",
     "evaluate_custodian_compromise_recovery",
+    "evaluate_publication_quorum",
     "evaluate_final_handoff",
     "evaluate_successor_envelope",
     "envelope_sha256",
