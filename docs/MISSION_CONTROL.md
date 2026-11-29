@@ -193,6 +193,12 @@ constraint explicit: 2-of-2 tolerates no unavailable key. Its rehearsed safe
 path expands proactively to 2-of-3, then revokes and replaces one compromised
 custodian using only an unaffected quorum. Loss before expansion and any
 post-revocation signature from the compromised key remain blocking holds.
+The **Recovered Root Publication** drawer then requires two of three distinct
+publisher/channel receipts over the exact version-4 recovery statement. It
+surfaces stale, split-view, substituted, duplicate, and insufficient publication
+evidence as one correlated HOLD while preserving every underlying signal. The
+three HoloDeck directories are explicitly not represented as independent
+operators or production mirrors.
 
 Correlation rules are declarative and replaceable. The active policy is shown
 in the Reliability view. A hypothesis must satisfy every independent evidence

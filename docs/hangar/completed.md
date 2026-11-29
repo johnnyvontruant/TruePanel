@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.26.1 · refreshed 2026-11-26 · 67 experiment(s)
+Registry version 2026.11.26.1 · refreshed 2026-11-26 · 68 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -539,3 +539,11 @@ Eighteen deterministic paths pass three proactive expansion and compromise-recov
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Commission at least three separately governed hardware-backed custodians, perform the recorded 2-of-2 to 2-of-3 expansion and loss/revocation drill, mirror every root independently, then perform controlled physical power-cut recovery on the intended storage stack.
 - Revisit when: at least three separately governed hardware-backed custodians are commissioned; a recorded expansion loss and revocation ceremony is authorized; independently mirrored consecutive-root publication is selected; key inventory notification and audit policy is approved; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
+
+## TP-EXP-0074 · AEGIS recovered-root publication quorum
+
+Eighteen deterministic paths pass three exact two-of-three publication contracts and hold fifteen insufficient duplicate untrusted signature split-view statement version predecessor profile downgrade channel schema or authority faults with zero unsafe acceptances; production publisher independence and physical power-loss validation remain zero.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Commission three separately governed publication endpoints, export the real version-four root, run python-tuf and native-client bootstrap and refresh checks against a two-of-three policy, then perform controlled physical power-cut recovery on the intended storage stack.
+- Revisit when: three separately governed publication endpoints and keys are commissioned; the real version-four root export format is approved; client bootstrap and refresh interoperability testing is authorized; notification inventory and outage policy is approved; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
