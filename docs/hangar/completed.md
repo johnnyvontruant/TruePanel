@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.26.1 · refreshed 2026-11-26 · 68 experiment(s)
+Registry version 2026.11.29.1 · refreshed 2026-11-29 · 69 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -547,3 +547,11 @@ Eighteen deterministic paths pass three exact two-of-three publication contracts
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Commission three separately governed publication endpoints, export the real version-four root, run python-tuf and native-client bootstrap and refresh checks against a two-of-three policy, then perform controlled physical power-cut recovery on the intended storage stack.
 - Revisit when: three separately governed publication endpoints and keys are commissioned; the real version-four root export format is approved; client bootstrap and refresh interoperability testing is authorized; notification inventory and outage policy is approved; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
+
+## TP-EXP-0075 · AEGIS standard TUF client interoperability
+
+One standard-client path passes bootstrap refresh and exact target recovery; four oracle faults and six receipt mutations hold with zero unsafe acceptances network calls runtime dependencies deployments or hardware actions.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Serialize the real recovered root as TUF metadata and replay the exact offline fixture through go-tuf as a second independent implementation before commissioning governed endpoints.
+- Revisit when: the real version-four root can be serialized as TUF metadata; a second native client oracle is selected; three separately governed endpoints and keys are commissioned; notification inventory and outage policy is approved; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
