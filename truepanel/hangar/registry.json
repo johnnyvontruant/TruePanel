@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.11.26.1",
-  "updated_at": "2026-11-26",
+  "registry_version": "2026.11.29.1",
+  "updated_at": "2026-11-29",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1306,6 +1306,25 @@
       "revisit_conditions": ["three separately governed publication endpoints and keys are commissioned", "the real version-four root export format is approved", "client bootstrap and refresh interoperability testing is authorized", "notification inventory and outage policy is approved", "controlled physical power-cut testing is authorized", "field validation installation or deployment is proposed"],
       "strongest_follow_up": "Commission three separately governed publication endpoints, export the real version-four root, run python-tuf and native-client bootstrap and refresh checks against a two-of-three policy, then perform controlled physical power-cut recovery on the intended storage stack.",
       "freshness": {"reviewed_at": "2026-11-28", "review_after": "2027-05-28"}
+    },
+    {
+      "id": "TP-EXP-0075", "title": "AEGIS standard TUF client interoperability", "state": "COMPLETED",
+      "hypothesis": "A pinned standard TUF client can securely bootstrap refresh and recover the exact quorum-published evidence while holding bootstrap metadata and target substitutions without runtime authority.",
+      "value": "Replaces self-verification at the recovered-root consumption boundary with a maintained independent implementation while preserving an owned replaceable receipt contract.",
+      "prior_art": ["python-tuf Updater and FetcherInterface", "TUF detailed client workflow", "Uptane secondary verification", "Notary trust policy", "Sigstore staged root client tests"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-tuf-client-interoperability", "pr": null, "commits": []},
+      "protocol": ["require exact same-run recovered-root publication evidence", "install python-tuf 7.0.1 and cryptography 46.0.3 in CI only", "construct ephemeral signed root timestamp snapshot and targets metadata", "bootstrap Updater from embedded root bytes", "refresh through an in-memory zero-network FetcherInterface", "download and byte-verify the exact publication evidence target", "hold target missing target snapshot and bootstrap substitutions", "bind stable oracle claims through a TruePanel-owned exact receipt interface", "rehearse receipt downgrade substitution and authority faults", "deny runtime production deployment network and hardware authority"],
+      "fixtures": ["aegis-tuf-client-oracle-receipt-v1", "aegis-tuf-client-interoperability-checkride-v1", "tests/test_aegis_tuf_client_interoperability.py"],
+      "success_criteria": ["standard-client bootstrap refresh and exact target recovery pass", "four oracle-level faults hold", "six receipt-level faults hold", "unsafe acceptances remain zero", "network calls and runtime dependencies remain zero", "the accepted matrix reaches 31/31", "the 27-sample shared-cooling lead remains bound", "deployment production and hardware authority remain false"],
+      "abort_criteria": ["a wrong bootstrap root is accepted", "changed or missing target bytes are accepted", "changed snapshot metadata is accepted", "the oracle version floats", "the third-party package enters runtime dependencies", "a live mirror is contacted", "an oracle receipt grants operational authority"],
+      "evidence": [{"path": "docs/evidence/aegis-tuf-client-oracle-receipt-v1.json", "sha256": "48ac84a827af03e5ebf915a8301d28e185fef0bed7a244123ad75d56c2a1be65"}, {"path": "docs/evidence/aegis-tuf-client-interoperability-checkride-v1.json", "sha256": "12bd7c8ce975abfbf3cdea83bdd1f98621a8b30f7f6d368f74f9e3216db3d4e3"}, {"path": "docs/AEGIS_TUF_CLIENT_INTEROPERABILITY.md", "sha256": "d724b386e6c8827690db3565713fe05fcdcfee468d458e2eecdfdc79a668982e"}],
+      "outcome": {"conclusion": "One standard-client path passes bootstrap refresh and exact target recovery; four oracle faults and six receipt mutations hold with zero unsafe acceptances network calls runtime dependencies deployments or hardware actions."},
+      "invalidated_assumptions": ["self-verification is enough at the client boundary", "a matching target digest proves trusted bootstrap", "a test-only upstream repository simulator must be copied", "interoperability requires live network mirrors", "a standards client should become an appliance runtime dependency"],
+      "reproduction": ["python -m pip install tuf==7.0.1 cryptography==46.0.3", "python development/interop/tuf_client_oracle.py docs/evidence/aegis-recovery-root-publication-quorum-checkride-v1.json", "pytest -q tests/test_aegis_tuf_client_interoperability.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["the real version-four root can be serialized as TUF metadata", "a second native client oracle is selected", "three separately governed endpoints and keys are commissioned", "notification inventory and outage policy is approved", "controlled physical power-cut testing is authorized", "field validation installation or deployment is proposed"],
+      "strongest_follow_up": "Serialize the real recovered root as TUF metadata and replay the exact offline fixture through go-tuf as a second independent implementation before commissioning governed endpoints.",
+      "freshness": {"reviewed_at": "2026-11-29", "review_after": "2027-05-29"}
     }
   ]
 }
