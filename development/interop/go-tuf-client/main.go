@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/theupdateframework/go-tuf/v2/metadata"
 	"github.com/theupdateframework/go-tuf/v2/metadata/config"
 	"github.com/theupdateframework/go-tuf/v2/metadata/updater"
 )
@@ -35,13 +36,16 @@ func (f *fixtureFetcher) DownloadFile(url string, maxLength int64, _ time.Durati
 	f.requests = append(f.requests, url)
 	relative := strings.TrimPrefix(url, baseURL)
 	if f.missing[relative] {
-		return nil, errors.New("fixture intentionally missing")
+		return nil, &metadata.ErrDownloadHTTP{StatusCode: 404, URL: url}
 	}
 	data, ok := f.overrides[relative]
 	if !ok {
 		var err error
 		data, err = os.ReadFile(filepath.Join(f.repository, filepath.FromSlash(relative)))
 		if err != nil {
+			if os.IsNotExist(err) {
+				return nil, &metadata.ErrDownloadHTTP{StatusCode: 404, URL: url}
+			}
 			return nil, err
 		}
 	}
