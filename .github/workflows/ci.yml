@@ -583,6 +583,7 @@ jobs:
         run: |
           python development/interop/tuf_client_oracle.py \
             "$RUNNER_TEMP/publication/aegis-recovery-root-publication-quorum-checkride-v1.json" \
+            --export-repository "$RUNNER_TEMP/aegis-tuf-repository" \
             --output "$RUNNER_TEMP/aegis-tuf-client-oracle-receipt-v1.json"
           diff -u docs/evidence/aegis-tuf-client-oracle-receipt-v1.json \
             "$RUNNER_TEMP/aegis-tuf-client-oracle-receipt-v1.json"
@@ -599,4 +600,56 @@ jobs:
           path: |
             ${{ runner.temp }}/aegis-tuf-client-oracle-receipt-v1.json
             ${{ runner.temp }}/aegis-tuf-client-interoperability-checkride-v1.json
+            ${{ runner.temp }}/aegis-tuf-repository
+          if-no-files-found: error
+
+  dual-tuf-client-consensus:
+    runs-on: ubuntu-latest
+    needs: [recovery-root-publication-quorum, tuf-client-interoperability]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.23.x"
+          cache-dependency-path: development/interop/go-tuf-client/go.mod
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download same-run publication evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-recovery-root-publication-quorum-checkride
+          path: ${{ runner.temp }}/publication
+      - name: Download same-run python-tuf evidence and repository
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-tuf-client-interoperability
+          path: ${{ runner.temp }}/python-tuf
+      - name: Rehearse go-tuf and dual-client consensus
+        run: |
+          cd development/interop/go-tuf-client
+          go run . \
+            --repository "$RUNNER_TEMP/python-tuf/aegis-tuf-repository" \
+            --publication-evidence "$RUNNER_TEMP/publication/aegis-recovery-root-publication-quorum-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-go-tuf-client-oracle-receipt-v1.json"
+          cd ../../..
+          diff -u docs/evidence/aegis-go-tuf-client-oracle-receipt-v1.json \
+            "$RUNNER_TEMP/aegis-go-tuf-client-oracle-receipt-v1.json"
+          python -m truepanel.holodeck.aegis_tuf_client_consensus \
+            --publication-evidence "$RUNNER_TEMP/publication/aegis-recovery-root-publication-quorum-checkride-v1.json" \
+            --python-receipt "$RUNNER_TEMP/python-tuf/aegis-tuf-client-oracle-receipt-v1.json" \
+            --go-receipt "$RUNNER_TEMP/aegis-go-tuf-client-oracle-receipt-v1.json" \
+            --output "$RUNNER_TEMP/aegis-dual-tuf-client-consensus-checkride-v1.json"
+          diff -u docs/evidence/aegis-dual-tuf-client-consensus-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-dual-tuf-client-consensus-checkride-v1.json"
+      - name: Preserve dual-client consensus evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-dual-tuf-client-consensus
+          path: |
+            ${{ runner.temp }}/aegis-go-tuf-client-oracle-receipt-v1.json
+            ${{ runner.temp }}/aegis-dual-tuf-client-consensus-checkride-v1.json
           if-no-files-found: error
