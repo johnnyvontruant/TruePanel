@@ -86,6 +86,20 @@ def _repository(target: bytes) -> tuple[bytes, dict[str, bytes]]:
     return metadata["root"], files
 
 
+def export_repository(
+    bootstrap: bytes, files: dict[str, bytes], destination: Path
+) -> None:
+    """Export the exact ephemeral repository for a second offline client."""
+    (destination / "metadata").mkdir(parents=True, exist_ok=True)
+    (destination / "targets" / Path(TARGET_PATH).parent).mkdir(parents=True, exist_ok=True)
+    (destination / "metadata" / "root.json").write_bytes(bootstrap)
+    for url, payload in files.items():
+        relative = url.removeprefix(BASE)
+        path = destination / relative
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_bytes(payload)
+
+
 def _run_client(bootstrap: bytes, files: dict[str, bytes]) -> tuple[bytes, list[str]]:
     fetcher = MemoryFetcher(files)
     with tempfile.TemporaryDirectory(prefix="truepanel-tuf-client-") as directory:
@@ -106,9 +120,12 @@ def _run_client(bootstrap: bytes, files: dict[str, bytes]) -> tuple[bytes, list[
         return Path(path).read_bytes(), fetcher.requests
 
 
-def build_receipt(publication_evidence: bytes) -> dict[str, object]:
+def build_receipt(
+    publication_evidence: bytes,
+    repository: tuple[bytes, dict[str, bytes]] | None = None,
+) -> dict[str, object]:
     """Return only stable claims from an ephemeral standards-client rehearsal."""
-    bootstrap, files = _repository(publication_evidence)
+    bootstrap, files = repository or _repository(publication_evidence)
     downloaded, requests = _run_client(bootstrap, files)
     if downloaded != publication_evidence:
         raise RuntimeError("ExactTargetBytesNotRecovered")
@@ -155,10 +172,15 @@ def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("publication_evidence", type=Path)
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--export-repository", type=Path)
     args = parser.parse_args()
     if tuf.__version__ != ORACLE_VERSION:
         raise RuntimeError(f"python-tuf {ORACLE_VERSION} required")
-    receipt = build_receipt(args.publication_evidence.read_bytes())
+    publication_evidence = args.publication_evidence.read_bytes()
+    repository = _repository(publication_evidence)
+    receipt = build_receipt(publication_evidence, repository)
+    if args.export_repository:
+        export_repository(*repository, args.export_repository)
     payload = json.dumps(receipt, sort_keys=True, separators=(",", ":")) + "\n"
     if args.output:
         args.output.write_text(payload, encoding="utf-8")
