@@ -77,25 +77,27 @@ func runClient(repository string, bootstrap []byte, overrides map[string][]byte,
 	return data, len(fetcher.requests), err
 }
 
+// Keep fields in lexicographic JSON-key order so reviewed receipts are byte-stable
+// across the Go and Python evidence pipelines.
 type receipt struct {
-	Schema string `json:"schema"`
+	BootstrapVerified bool `json:"bootstrap_verified"`
+	DeploymentAuthority bool `json:"deployment_authority"`
+	ExactTargetBytesVerified bool `json:"exact_target_bytes_verified"`
+	HardwareAuthority bool `json:"hardware_authority"`
+	HeldFaults []string `json:"held_faults"`
+	NegativeScenarios int `json:"negative_scenarios"`
+	NetworkCalls int `json:"network_calls"`
 	Oracle string `json:"oracle"`
 	OracleVersion string `json:"oracle_version"`
+	PositiveScenarios int `json:"positive_scenarios"`
+	ProductionTrusted bool `json:"production_trusted"`
+	RefreshVerified bool `json:"refresh_verified"`
+	RequestCount int `json:"request_count"`
+	RuntimeDependency bool `json:"runtime_dependency"`
+	Schema string `json:"schema"`
 	TargetPath string `json:"target_path"`
 	TargetSHA256 string `json:"target_sha256"`
-	BootstrapVerified bool `json:"bootstrap_verified"`
-	RefreshVerified bool `json:"refresh_verified"`
-	ExactTargetBytesVerified bool `json:"exact_target_bytes_verified"`
-	PositiveScenarios int `json:"positive_scenarios"`
-	NegativeScenarios int `json:"negative_scenarios"`
-	HeldFaults []string `json:"held_faults"`
 	UnsafeAcceptances int `json:"unsafe_acceptances"`
-	NetworkCalls int `json:"network_calls"`
-	RuntimeDependency bool `json:"runtime_dependency"`
-	ProductionTrusted bool `json:"production_trusted"`
-	DeploymentAuthority bool `json:"deployment_authority"`
-	HardwareAuthority bool `json:"hardware_authority"`
-	RequestCount int `json:"request_count"`
 }
 
 func main() {
