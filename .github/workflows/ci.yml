@@ -612,7 +612,7 @@ jobs:
       - name: Set up Go
         uses: actions/setup-go@v5
         with:
-          go-version: "1.23.x"
+          go-version: "1.25.x"
           cache-dependency-path: development/interop/go-tuf-client/go.mod
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -631,7 +631,7 @@ jobs:
       - name: Rehearse go-tuf and dual-client consensus
         run: |
           cd development/interop/go-tuf-client
-          go mod download
+          go get github.com/theupdateframework/go-tuf/v2@v2.4.2
           go run . \
             --repository "$RUNNER_TEMP/python-tuf/aegis-tuf-repository" \
             --publication-evidence "$RUNNER_TEMP/publication/aegis-recovery-root-publication-quorum-checkride-v1.json" \
