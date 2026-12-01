@@ -631,7 +631,7 @@ jobs:
       - name: Rehearse go-tuf and dual-client consensus
         run: |
           cd development/interop/go-tuf-client
-          go get github.com/theupdateframework/go-tuf/v2@v2.4.2
+          go mod tidy
           go run . \
             --repository "$RUNNER_TEMP/python-tuf/aegis-tuf-repository" \
             --publication-evidence "$RUNNER_TEMP/publication/aegis-recovery-root-publication-quorum-checkride-v1.json" \
