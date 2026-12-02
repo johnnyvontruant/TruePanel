@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.29.1 · refreshed 2026-11-29 · 70 experiment(s)
+Registry version 2026.11.29.1 · refreshed 2026-11-29 · 71 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -563,3 +563,11 @@ One exact two-client consensus passes and seven missing duplicate downgrade dige
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Serialize the actual recovered root and require python-tuf and go-tuf agreement against three separately governed publication endpoints before any production trust promotion.
 - Revisit when: the actual version-four root is serialized as TUF metadata; three separately governed endpoints and keys are commissioned; a third client or TUF conformance corpus is selected; network partition and freeze policy is approved; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
+
+## TP-EXP-0077 · AEGIS TAP 4 publication consensus
+
+Two deterministic 2-of-3 paths pass and eight missing downgrade substitution shared-root digest unsafe or authority faults hold; three independent fixture roots tolerate one unavailable or divergent publisher with zero network runtime deployment or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Define the governed endpoint inventory and freeze/partition policy, then replay this exact receipt contract against three separately operated read-only endpoints carrying the real recovered version-four root.
+- Revisit when: the real version-four root is serialized as TUF metadata; three separately governed read-only endpoints and keys are commissioned; network partition freeze and notification policy is approved; a third client or conformance corpus is selected; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
