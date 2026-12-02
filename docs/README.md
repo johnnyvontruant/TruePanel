@@ -29,6 +29,7 @@ This directory is the operating manual for the current TruePanel platform.
 - [AEGIS anchored witness storage-fault corpus](AEGIS_TRANSPARENCY_WITNESS_STORAGE_FAULTS.md) for external recovery anchoring, deterministic database-image damage, joint-rollback rejection, and the remaining physical power-cut gate
 - [AEGIS custodian-root rotation](AEGIS_TRANSPARENCY_WITNESS_ANCHOR_ROTATION.md) for dual-threshold N-to-N+1 trust continuity, offline-key replacement, rollback rejection, and the remaining human ceremony gate
 - [AEGIS threshold recovery-anchor custody](AEGIS_TRANSPARENCY_WITNESS_ANCHOR_CUSTODY.md) for purpose-bound 2-of-2 offline custody, exact anchor-subject binding, threshold-downgrade rejection, and the remaining operator/power-cut gates
+- [AEGIS TAP 4 publication consensus](AEGIS_TAP4_PUBLICATION_CONSENSUS.md) for independently rooted 2-of-3 target agreement, failure tolerance, provenance, and the remaining governed-endpoint gate
 - [AEGIS temperature calibration admission](AEGIS_TEMPERATURE_CALIBRATION_ADMISSION.md) for label-bound, signed, import-only field evidence admission
 - [AEGIS read-only temperature field checkride](AEGIS_TEMPERATURE_FIELD_CHECKRIDE.md) for the authenticated, sanitized replay boundary and prior-art decisions
 - [Project HoloDeck](HOLODECK.md) for the hardware-isolated Digital Twin, fault injection, Black Box replay, invariant checks, and Incident Compiler
