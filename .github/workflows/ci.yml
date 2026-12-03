@@ -710,3 +710,34 @@ jobs:
             ${{ runner.temp }}/aegis-go-tuf-multirepo-oracle-receipt-v1.json
             ${{ runner.temp }}/aegis-tap4-publication-consensus-checkride-v1.json
           if-no-files-found: error
+
+  endpoint-partition-policy:
+    runs-on: ubuntu-latest
+    needs: tap4-publication-consensus
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download same-run TAP 4 evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-tap4-publication-consensus
+          path: ${{ runner.temp }}/tap4
+      - name: Rehearse endpoint partitions and metadata freeze policy
+        run: |
+          python -m truepanel.holodeck.aegis_endpoint_partition_policy \
+            --inventory docs/evidence/aegis-endpoint-inventory-v1.json \
+            --tap4-checkride "$RUNNER_TEMP/tap4/aegis-tap4-publication-consensus-checkride-v1.json" \
+            --consensus-receipt "$RUNNER_TEMP/tap4/aegis-go-tuf-multirepo-oracle-receipt-v1.json" \
+            --output "$RUNNER_TEMP/aegis-endpoint-partition-policy-checkride-v1.json"
+          diff -u docs/evidence/aegis-endpoint-partition-policy-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-endpoint-partition-policy-checkride-v1.json"
+      - name: Preserve endpoint policy evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-endpoint-partition-policy
+          path: ${{ runner.temp }}/aegis-endpoint-partition-policy-checkride-v1.json
+          if-no-files-found: error
