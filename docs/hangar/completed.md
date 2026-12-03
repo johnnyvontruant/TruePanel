@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.29.1 · refreshed 2026-11-29 · 71 experiment(s)
+Registry version 2026.11.29.1 · refreshed 2026-11-29 · 72 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -571,3 +571,11 @@ Two deterministic 2-of-3 paths pass and eight missing downgrade substitution sha
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Define the governed endpoint inventory and freeze/partition policy, then replay this exact receipt contract against three separately operated read-only endpoints carrying the real recovered version-four root.
 - Revisit when: the real version-four root is serialized as TUF metadata; three separately governed read-only endpoints and keys are commissioned; network partition freeze and notification policy is approved; a third client or conformance corpus is selected; controlled physical power-cut testing is authorized; field validation installation or deployment is proposed
+
+## TP-EXP-0078 · AEGIS endpoint partition and freeze policy
+
+Four fresh single-fault paths rehearse safely and eight partition freeze governance rollback downgrade or authority paths hold; three endpoint signals correlate to at most one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Create a signed operator endpoint manifest with external time and certificate witnesses, then replay this exact contract against three separately operated read-only staging endpoints without granting repair authority.
+- Revisit when: real operators and key custodians are named; three staging endpoint URIs and certificate identities are commissioned; an external time witness is selected; the actual version-four root is published; read-only record replay is approved; controlled physical partition testing is authorized; production deployment is proposed
