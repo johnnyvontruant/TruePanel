@@ -741,3 +741,34 @@ jobs:
           name: aegis-endpoint-partition-policy
           path: ${{ runner.temp }}/aegis-endpoint-partition-policy-checkride-v1.json
           if-no-files-found: error
+
+  endpoint-identity-witness:
+    runs-on: ubuntu-latest
+    needs: endpoint-partition-policy
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download same-run endpoint partition evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-endpoint-partition-policy
+          path: ${{ runner.temp }}/endpoint-policy
+      - name: Rehearse endpoint operator certificate and time witnesses
+        run: |
+          python -m truepanel.holodeck.aegis_endpoint_identity_witness \
+            --inventory docs/evidence/aegis-endpoint-inventory-v1.json \
+            --manifest docs/evidence/aegis-endpoint-identity-manifest-v1.json \
+            --endpoint-policy-checkride "$RUNNER_TEMP/endpoint-policy/aegis-endpoint-partition-policy-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-endpoint-identity-witness-checkride-v1.json"
+          diff -u docs/evidence/aegis-endpoint-identity-witness-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-endpoint-identity-witness-checkride-v1.json"
+      - name: Preserve endpoint identity witness evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-endpoint-identity-witness
+          path: ${{ runner.temp }}/aegis-endpoint-identity-witness-checkride-v1.json
+          if-no-files-found: error
