@@ -32,6 +32,7 @@ This directory is the operating manual for the current TruePanel platform.
 - [AEGIS TAP 4 publication consensus](AEGIS_TAP4_PUBLICATION_CONSENSUS.md) for independently rooted 2-of-3 target agreement, failure tolerance, provenance, and the remaining governed-endpoint gate
 - [AEGIS endpoint partition and freeze policy](AEGIS_ENDPOINT_PARTITION_POLICY.md) for governed endpoint identity, fixed-time freshness, split/freeze correlation, and deterministic partition rehearsal
 - [AEGIS endpoint identity witness](AEGIS_ENDPOINT_IDENTITY_WITNESS.md) for operator signatures, endpoint-scoped RFC 9525 certificate roots, RFC 3161 proof-of-existence, and deterministic identity-fault correlation
+- [AEGIS staging commissioning dossier](AEGIS_STAGING_COMMISSIONING_DOSSIER.md) for signed import-only CT, revocation, replay, and timestamp appraisal without operational authority
 - [AEGIS temperature calibration admission](AEGIS_TEMPERATURE_CALIBRATION_ADMISSION.md) for label-bound, signed, import-only field evidence admission
 - [AEGIS read-only temperature field checkride](AEGIS_TEMPERATURE_FIELD_CHECKRIDE.md) for the authenticated, sanitized replay boundary and prior-art decisions
 - [Project HoloDeck](HOLODECK.md) for the hardware-isolated Digital Twin, fault injection, Black Box replay, invariant checks, and Incident Compiler

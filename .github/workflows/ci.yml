@@ -772,3 +772,34 @@ jobs:
           name: aegis-endpoint-identity-witness
           path: ${{ runner.temp }}/aegis-endpoint-identity-witness-checkride-v1.json
           if-no-files-found: error
+
+  staging-commissioning-dossier:
+    runs-on: ubuntu-latest
+    needs: endpoint-identity-witness
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download same-run endpoint identity evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-endpoint-identity-witness
+          path: ${{ runner.temp }}/endpoint-identity
+      - name: Appraise the signed import-only staging dossier
+        run: |
+          python -m truepanel.holodeck.aegis_staging_commissioning_dossier \
+            --dossier docs/evidence/aegis-staging-commissioning-dossier-v1.json \
+            --identity-manifest docs/evidence/aegis-endpoint-identity-manifest-v1.json \
+            --identity-checkride "$RUNNER_TEMP/endpoint-identity/aegis-endpoint-identity-witness-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-staging-commissioning-dossier-checkride-v1.json"
+          diff -u docs/evidence/aegis-staging-commissioning-dossier-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-staging-commissioning-dossier-checkride-v1.json"
+      - name: Preserve staging commissioning evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-staging-commissioning-dossier
+          path: ${{ runner.temp }}/aegis-staging-commissioning-dossier-checkride-v1.json
+          if-no-files-found: error

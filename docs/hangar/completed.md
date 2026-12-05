@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.29.1 · refreshed 2026-11-29 · 73 experiment(s)
+Registry version 2026.11.29.1 · refreshed 2026-11-29 · 74 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -587,3 +587,11 @@ One complete three-operator certificate and RFC 3161 witness path passes and ele
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Define a signed staging commissioning dossier and admit externally supplied certificate transparency timestamp and read-only endpoint replay evidence through the bounded import path before any live trust promotion.
 - Revisit when: real operator identities and key custodians are approved; three staging DNS names and certificate chains are commissioned; governed CA and TSA lifecycle is defined; certificate revocation and CT monitoring are approved; externally supplied read-only record replay is authorized; field validation installation or deployment is proposed
+
+## TP-EXP-0080 · AEGIS signed staging commissioning dossier
+
+One complete signed import-only dossier becomes a staging candidate rehearsal and seventeen policy signature CT revocation replay timestamp conflict or authority failures hold; five signals correlate to at most one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Build a format-compatible external evidence importer and a second independent policy oracle over one sanitized operator-supplied staging bundle before any live trust promotion.
+- Revisit when: real operator and verifier identities and key custodians are approved; actual SCT checkpoint OCSP or CRL and externally sourced RFC 3161 objects are available; three separately operated read-only staging captures are approved; governed trust-root lifecycle is defined; a second independent policy oracle is selected; physical commissioning or production deployment is proposed
