@@ -1,0 +1,52 @@
+{
+  "schema": "truepanel.aegis-staging-commissioning-dossier/v1",
+  "generation": 1,
+  "predecessor_identity_manifest_sha256": "9df77eac63428b200c72efae9a7fe65ea457bd0d8cc7e92dea94ff9077d4438e",
+  "predecessor_identity_checkride_sha256": "77e3518efb2ecec6dbf1a3a05adb54d990b2fbf4dd3613c73247453d79a6dd2d",
+  "valid_from": "2000-01-01T00:00:00Z",
+  "expires_at": "2100-01-01T00:00:00Z",
+  "commissioning_authority_key_id": "staging-commissioning-review@holodeck.invalid",
+  "required_evidence": [
+    {
+      "evidence_type": "CERTIFICATE_TRANSPARENCY",
+      "source_id": "ct-monitor-independent@holodeck.invalid",
+      "key_id": "ct-monitor-key@holodeck.invalid"
+    },
+    {
+      "evidence_type": "CERTIFICATE_REVOCATION",
+      "source_id": "revocation-monitor-independent@holodeck.invalid",
+      "key_id": "revocation-monitor-key@holodeck.invalid"
+    },
+    {
+      "evidence_type": "READ_ONLY_REPLAY",
+      "source_id": "replay-recorder-independent@holodeck.invalid",
+      "key_id": "replay-recorder-key@holodeck.invalid"
+    }
+  ],
+  "endpoints": [
+    {
+      "endpoint_id": "publisher-alpha",
+      "certificate_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "target_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "endpoint_id": "publisher-bravo",
+      "certificate_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "target_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    },
+    {
+      "endpoint_id": "publisher-charlie",
+      "certificate_sha256": "3333333333333333333333333333333333333333333333333333333333333333",
+      "target_sha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    }
+  ],
+  "simulation_only": true,
+  "staging_candidate_only": true,
+  "production_validated": false,
+  "production_trusted": false,
+  "deployment_authority": false,
+  "runtime_authority": false,
+  "network_mutation_authority": false,
+  "storage_authority": false,
+  "hardware_authority": false
+}
