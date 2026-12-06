@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.29.1 · refreshed 2026-11-29 · 74 experiment(s)
+Registry version 2026.11.29.1 · refreshed 2026-11-29 · 75 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -595,3 +595,11 @@ One complete signed import-only dossier becomes a staging candidate rehearsal an
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Build a format-compatible external evidence importer and a second independent policy oracle over one sanitized operator-supplied staging bundle before any live trust promotion.
 - Revisit when: real operator and verifier identities and key custodians are approved; actual SCT checkpoint OCSP or CRL and externally sourced RFC 3161 objects are available; three separately operated read-only staging captures are approved; governed trust-root lifecycle is defined; a second independent policy oracle is selected; physical commissioning or production deployment is proposed
+
+## TP-EXP-0081 · AEGIS portable evidence consensus
+
+One exact signed DSSE in-toto appraisal reaches implementation-diverse consensus and eleven signature subject predicate coverage evidence unsafe-result or authority paths hold; four signals correlate to at most one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Validate the same portable bundle with an externally operated Witness policy and operator-supplied public key over sanitized read-only staging evidence before any live trust promotion.
+- Revisit when: operator-held signing keys and approved custodians exist; an externally operated Witness policy is selected; actual SCT checkpoint OCSP or CRL evidence exists; separately operated staging captures are approved; governed root rotation is defined; physical commissioning or production deployment is proposed
