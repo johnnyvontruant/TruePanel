@@ -803,3 +803,57 @@ jobs:
           name: aegis-staging-commissioning-dossier
           path: ${{ runner.temp }}/aegis-staging-commissioning-dossier-checkride-v1.json
           if-no-files-found: error
+
+  portable-evidence-consensus:
+    runs-on: ubuntu-latest
+    needs: staging-commissioning-dossier
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: development/interop/go-dsse-oracle/go.mod
+      - name: Download same-run staging appraisal
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-staging-commissioning-dossier
+          path: ${{ runner.temp }}/staging
+      - name: Export DSSE evidence and require diverse oracle consensus
+        run: |
+          python -m truepanel.holodeck.aegis_portable_evidence_consensus \
+            --staging-checkride "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --export-bundle "$RUNNER_TEMP/portable-evidence" \
+            --output "$RUNNER_TEMP/aegis-portable-evidence-consensus-checkride-v1.json"
+          diff -u docs/evidence/aegis-portable-evidence-consensus-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-portable-evidence-consensus-checkride-v1.json"
+          cd development/interop/go-dsse-oracle
+          go run . \
+            --envelope "$RUNNER_TEMP/portable-evidence/aegis-staging-appraisal.dsse.json" \
+            --public-key "$RUNNER_TEMP/portable-evidence/ephemeral-public.pem" \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/portable-evidence/aegis-go-portable-evidence-receipt-v1.json"
+          cd ../../..
+          python -m truepanel.aegis.portable_evidence_oracle_consensus \
+            --python-receipt "$RUNNER_TEMP/portable-evidence/aegis-python-portable-evidence-receipt-v1.json" \
+            --go-receipt "$RUNNER_TEMP/portable-evidence/aegis-go-portable-evidence-receipt-v1.json" \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/portable-evidence/aegis-portable-evidence-consensus-receipt-v1.json"
+          test "$(jq -r .status "$RUNNER_TEMP/portable-evidence/aegis-portable-evidence-consensus-receipt-v1.json")" = "PORTABLE_EVIDENCE_CONSENSUS_REHEARSED"
+      - name: Preserve portable evidence consensus
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-portable-evidence-consensus
+          path: |
+            ${{ runner.temp }}/portable-evidence/aegis-staging-appraisal.dsse.json
+            ${{ runner.temp }}/portable-evidence/ephemeral-public.pem
+            ${{ runner.temp }}/portable-evidence/aegis-python-portable-evidence-receipt-v1.json
+            ${{ runner.temp }}/portable-evidence/aegis-go-portable-evidence-receipt-v1.json
+            ${{ runner.temp }}/portable-evidence/aegis-portable-evidence-consensus-receipt-v1.json
+            ${{ runner.temp }}/aegis-portable-evidence-consensus-checkride-v1.json
+          if-no-files-found: error
