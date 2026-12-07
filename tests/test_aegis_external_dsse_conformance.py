@@ -95,6 +95,9 @@ def test_external_oracle_ci_ui_and_provenance_contracts():
     module = (
         ROOT / "development/interop/go-securesystemslib-oracle/go.mod"
     ).read_text()
+    sums = (
+        ROOT / "development/interop/go-securesystemslib-oracle/go.sum"
+    ).read_text()
     notice = (
         ROOT / "development/interop/go-securesystemslib-oracle/THIRD_PARTY_NOTICES.md"
     ).read_text()
@@ -103,6 +106,7 @@ def test_external_oracle_ci_ui_and_provenance_contracts():
     report = (ROOT / "docs/AEGIS_EXTERNAL_DSSE_CONFORMANCE.md").read_text()
     assert "dsse.NewEnvelopeVerifier" in source
     assert "go-securesystemslib v0.11.1" in module
+    assert "go-securesystemslib v0.11.1 h1:" in sums
     assert "MIT" in notice and "NYU Secure Systems Lab" in notice
     assert "external-dsse-conformance:" in workflow
     assert "go mod download" in workflow and "go mod verify" in workflow
