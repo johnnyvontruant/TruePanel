@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.11.29.1 · refreshed 2026-11-29 · 75 experiment(s)
+Registry version 2026.12.06.1 · refreshed 2026-12-06 · 76 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -603,3 +603,11 @@ One exact signed DSSE in-toto appraisal reaches implementation-diverse consensus
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Validate the same portable bundle with an externally operated Witness policy and operator-supplied public key over sanitized read-only staging evidence before any live trust promotion.
 - Revisit when: operator-held signing keys and approved custodians exist; an externally operated Witness policy is selected; actual SCT checkpoint OCSP or CRL evidence exists; separately operated staging captures are approved; governed root rotation is defined; physical commissioning or production deployment is proposed
+
+## TP-EXP-0082 · AEGIS external DSSE verifier conformance
+
+One exact appraisal reaches three-oracle conformance and nine dependency provenance policy coverage disagreement or authority paths hold; five signals correlate to at most one incident with zero verification network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Have a separately operated Witness verifier evaluate the exact predicate under a signed policy and governed operator public key over sanitized staging evidence before any trust promotion.
+- Revisit when: operator-held signing keys and approved custodians exist; a separately operated Witness verifier and signed policy are selected; actual SCT checkpoint OCSP or CRL evidence exists; independently captured staging evidence is approved; governed root rotation is defined; physical commissioning or production deployment is proposed
