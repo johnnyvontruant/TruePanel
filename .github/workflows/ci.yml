@@ -891,6 +891,8 @@ jobs:
           diff -u docs/evidence/aegis-external-dsse-conformance-checkride-v1.json \
             "$RUNNER_TEMP/aegis-external-dsse-conformance-checkride-v1.json"
           cd development/interop/go-securesystemslib-oracle
+          go mod download
+          go mod verify
           go run . \
             --envelope "$RUNNER_TEMP/portable-evidence/aegis-staging-appraisal.dsse.json" \
             --public-key "$RUNNER_TEMP/portable-evidence/ephemeral-public.pem" \

@@ -105,6 +105,7 @@ def test_external_oracle_ci_ui_and_provenance_contracts():
     assert "go-securesystemslib v0.11.1" in module
     assert "MIT" in notice and "NYU Secure Systems Lab" in notice
     assert "external-dsse-conformance:" in workflow
+    assert "go mod download" in workflow and "go mod verify" in workflow
     assert "External DSSE Conformance" in ui and "110 / 110 COVERED" in ui
     for term in ("Witness", "sigstore-go", "slsa-verifier", "v0.11.1"):
         assert term in report
