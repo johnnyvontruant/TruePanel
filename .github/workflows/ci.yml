@@ -893,6 +893,8 @@ jobs:
           cd development/interop/go-securesystemslib-oracle
           go mod download
           go mod verify
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
           go run . \
             --envelope "$RUNNER_TEMP/portable-evidence/aegis-staging-appraisal.dsse.json" \
             --public-key "$RUNNER_TEMP/portable-evidence/ephemeral-public.pem" \
