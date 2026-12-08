@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.11.29.1",
-  "updated_at": "2026-11-29",
+  "registry_version": "2026.12.06.1",
+  "updated_at": "2026-12-06",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1439,6 +1439,25 @@
       "revisit_conditions": ["operator-held signing keys and approved custodians exist", "an externally operated Witness policy is selected", "actual SCT checkpoint OCSP or CRL evidence exists", "separately operated staging captures are approved", "governed root rotation is defined", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Validate the same portable bundle with an externally operated Witness policy and operator-supplied public key over sanitized read-only staging evidence before any live trust promotion.",
       "freshness": {"reviewed_at": "2026-12-05", "review_after": "2027-06-05"}
+    },
+    {
+      "id": "TP-EXP-0082", "title": "AEGIS external DSSE verifier conformance", "state": "COMPLETED",
+      "hypothesis": "A pinned independently maintained DSSE library behind a TruePanel policy adapter can expose interoperability faults and require three-oracle agreement without becoming a runtime dependency or granting operational authority.",
+      "value": "Closes the external-library conformance gap for the portable appraisal while keeping verifier policy explicit replaceable offline and development-only.",
+      "prior_art": ["go-securesystemslib v0.11.1 DSSE verifier", "in-toto Witness v0.12.0 policy verification", "sigstore-go v1.4.1 verifier interfaces", "slsa-verifier archive status"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-external-dsse-conformance", "pr": null, "commits": []},
+      "protocol": ["consume the exact same-run portable DSSE envelope and staging subject", "pin go-securesystemslib to signed tag v0.11.1", "preserve the upstream MIT notice", "wrap generic DSSE verification behind an exact TruePanel commissioning policy", "require exactly one signature even when generic threshold verification can accept one of several", "require Python OpenSSL Go standard-library and external-library oracle agreement", "require exact dependency version license subject digest status and authority denials", "hold signature cardinality subject predicate dependency license coverage authority and oracle disagreements", "preserve one sanitized Black Box frame per HoloDeck scenario", "deny runtime production deployment storage network mutation and hardware authority"],
+      "fixtures": ["aegis-external-dsse-conformance-checkride-v1", "go-securesystemslib-oracle", "tests/test_aegis_external_dsse_conformance.py"],
+      "success_criteria": ["one exact portable appraisal reaches three-oracle conformance", "seven external-adapter mutations hold", "nine consensus contract faults hold", "dependency and license provenance are exact", "five related signals produce at most one incident", "all ten Black Box frames are privacy sanitized", "the accepted matrix reaches 110/110", "the 27-sample shared-cooling lead remains bound", "verification network runtime deployment production-trust and hardware authority remain zero"],
+      "abort_criteria": ["a floating branch or unpinned module is used", "a missing or incompatible license is accepted", "a generic verifier silently replaces commissioning policy", "duplicate signatures pass the TruePanel profile", "a third library is called independent operator custody", "oracle disagreement is tolerated", "a network verifier or admission service is embedded", "a rehearsal is called commissioned or production trusted", "operational authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-external-dsse-conformance-checkride-v1.json", "sha256": "38b55dd20155e37c03be889b41ee40e42c55b32f4735297cce32360a225028e4"}, {"path": "docs/AEGIS_EXTERNAL_DSSE_CONFORMANCE.md", "sha256": "622b16e520a26fdae417c7e0e35a480d8cd3b0043ec452a9916501f03211d717"}],
+      "outcome": {"conclusion": "One exact appraisal reaches three-oracle conformance and nine dependency provenance policy coverage disagreement or authority paths hold; five signals correlate to at most one incident with zero verification network runtime deployment trust or hardware authority."},
+      "invalidated_assumptions": ["an external library automatically proves external custody", "generic DSSE signature success enforces TruePanel signature cardinality", "library adoption requires a runtime dependency", "full Witness or Sigstore bundle machinery is necessary for basic DSSE conformance", "an archived verifier is an acceptable new trust dependency"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_external_dsse_conformance --subject docs/evidence/aegis-staging-commissioning-dossier-checkride-v1.json", "cd development/interop/go-securesystemslib-oracle && go run . --envelope /tmp/portable/aegis-staging-appraisal.dsse.json --public-key /tmp/portable/ephemeral-public.pem --subject ../../../docs/evidence/aegis-staging-commissioning-dossier-checkride-v1.json", "pytest -q tests/test_aegis_external_dsse_conformance.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["operator-held signing keys and approved custodians exist", "a separately operated Witness verifier and signed policy are selected", "actual SCT checkpoint OCSP or CRL evidence exists", "independently captured staging evidence is approved", "governed root rotation is defined", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Have a separately operated Witness verifier evaluate the exact predicate under a signed policy and governed operator public key over sanitized staging evidence before any trust promotion.",
+      "freshness": {"reviewed_at": "2026-12-06", "review_after": "2027-06-06"}
     }
   ]
 }

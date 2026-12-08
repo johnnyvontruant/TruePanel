@@ -857,3 +857,63 @@ jobs:
             ${{ runner.temp }}/portable-evidence/aegis-portable-evidence-consensus-receipt-v1.json
             ${{ runner.temp }}/aegis-portable-evidence-consensus-checkride-v1.json
           if-no-files-found: error
+
+  external-dsse-conformance:
+    runs-on: ubuntu-latest
+    needs: [staging-commissioning-dossier, portable-evidence-consensus]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: development/interop/go-securesystemslib-oracle/go.mod
+      - name: Download same-run portable evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-portable-evidence-consensus
+          path: ${{ runner.temp }}
+      - name: Download same-run staging subject
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-staging-commissioning-dossier
+          path: ${{ runner.temp }}/staging
+      - name: Require pinned external DSSE verifier conformance
+        run: |
+          python -m truepanel.holodeck.aegis_external_dsse_conformance \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-external-dsse-conformance-checkride-v1.json"
+          diff -u docs/evidence/aegis-external-dsse-conformance-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-external-dsse-conformance-checkride-v1.json"
+          cd development/interop/go-securesystemslib-oracle
+          go mod download
+          go mod verify
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
+          go run . \
+            --envelope "$RUNNER_TEMP/portable-evidence/aegis-staging-appraisal.dsse.json" \
+            --public-key "$RUNNER_TEMP/portable-evidence/ephemeral-public.pem" \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-go-securesystemslib-receipt-v1.json"
+          cd ../../..
+          python -m truepanel.aegis.external_dsse_conformance \
+            --python-receipt "$RUNNER_TEMP/portable-evidence/aegis-python-portable-evidence-receipt-v1.json" \
+            --go-receipt "$RUNNER_TEMP/portable-evidence/aegis-go-portable-evidence-receipt-v1.json" \
+            --external-receipt "$RUNNER_TEMP/aegis-go-securesystemslib-receipt-v1.json" \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-external-dsse-conformance-receipt-v1.json"
+          test "$(jq -r .status "$RUNNER_TEMP/aegis-external-dsse-conformance-receipt-v1.json")" = "EXTERNAL_DSSE_CONFORMANCE_REHEARSED"
+      - name: Preserve external conformance evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-external-dsse-conformance
+          path: |
+            ${{ runner.temp }}/aegis-go-securesystemslib-receipt-v1.json
+            ${{ runner.temp }}/aegis-external-dsse-conformance-receipt-v1.json
+            ${{ runner.temp }}/aegis-external-dsse-conformance-checkride-v1.json
+          if-no-files-found: error
