@@ -877,7 +877,7 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: aegis-portable-evidence-consensus
-          path: ${{ runner.temp }}/portable-evidence
+          path: ${{ runner.temp }}
       - name: Download same-run staging subject
         uses: actions/download-artifact@v4
         with:
