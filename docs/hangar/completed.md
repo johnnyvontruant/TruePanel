@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.06.1 · refreshed 2026-12-06 · 76 experiment(s)
+Registry version 2026.12.06.1 · refreshed 2026-12-06 · 77 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -611,3 +611,11 @@ One exact appraisal reaches three-oracle conformance and nine dependency provena
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Have a separately operated Witness verifier evaluate the exact predicate under a signed policy and governed operator public key over sanitized staging evidence before any trust promotion.
 - Revisit when: operator-held signing keys and approved custodians exist; a separately operated Witness verifier and signed policy are selected; actual SCT checkpoint OCSP or CRL evidence exists; independently captured staging evidence is approved; governed root rotation is defined; physical commissioning or production deployment is proposed
+
+## TP-EXP-0083 · AEGIS independent policy witness
+
+One exact signed policy reaches two-of-two witness consensus and eleven predecessor subject signature expiry structure witness epoch or authority paths hold; six signals correlate to one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Run this exact signed policy contract on two separately operated offline witness runners using hardware-backed keys and a governed policy-root rotation before any trust promotion.
+- Revisit when: two separately operated witness runners and approved custodians exist; hardware-backed policy-root and witness keys are commissioned; signed root rotation and revocation are defined; independently captured staging evidence is approved; an external Witness interoperability fixture is available; physical commissioning or production deployment is proposed
