@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.06.1 · refreshed 2026-12-06 · 77 experiment(s)
+Registry version 2026.12.06.1 · refreshed 2026-12-06 · 78 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -619,3 +619,11 @@ One exact signed policy reaches two-of-two witness consensus and eleven predeces
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Run this exact signed policy contract on two separately operated offline witness runners using hardware-backed keys and a governed policy-root rotation before any trust promotion.
 - Revisit when: two separately operated witness runners and approved custodians exist; hardware-backed policy-root and witness keys are commissioned; signed root rotation and revocation are defined; independently captured staging evidence is approved; an external Witness interoperability fixture is available; physical commissioning or production deployment is proposed
+
+## TP-EXP-0084 · AEGIS implementation-diverse policy witness consensus
+
+One exact Python and Go policy consensus passes and eleven implementation identity subject digest coverage unsafe network or authority faults hold; seven signals correlate to one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Run the Python and Go policy witnesses on separately operated offline runners with hardware-backed keys and governed root rotation, then require exact receipt consensus before any trust promotion.
+- Revisit when: two separately operated offline runners and approved custodians exist; hardware-backed policy-root and witness keys are commissioned; signed root rotation and revocation are defined; independently captured staging evidence is approved; an external Witness interoperability fixture is available; physical commissioning or production deployment is proposed
