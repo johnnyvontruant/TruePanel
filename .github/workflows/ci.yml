@@ -966,3 +966,69 @@ jobs:
             ${{ runner.temp }}/policy-witness/aegis-independent-policy-witness-receipt-v1.json
             ${{ runner.temp }}/aegis-independent-policy-witness-checkride-v1.json
           if-no-files-found: error
+
+  policy-witness-diversity:
+    runs-on: ubuntu-latest
+    needs: [staging-commissioning-dossier, external-dsse-conformance, independent-policy-witness]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: development/interop/go-policy-witness-oracle/go.mod
+      - name: Download same-run policy witness bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-independent-policy-witness
+          path: ${{ runner.temp }}
+      - name: Download same-run external conformance receipt
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-external-dsse-conformance
+          path: ${{ runner.temp }}/external
+      - name: Download same-run staging subject
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-staging-commissioning-dossier
+          path: ${{ runner.temp }}/staging
+      - name: Require Python and Go policy witness consensus
+        run: |
+          cd development/interop/go-policy-witness-oracle
+          go run . \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --external-receipt "$RUNNER_TEMP/external/aegis-external-dsse-conformance-receipt-v1.json" \
+            --policy "$RUNNER_TEMP/policy-witness/policy.json" \
+            --policy-signature "$RUNNER_TEMP/policy-witness/policy.sig" \
+            --policy-public-key "$RUNNER_TEMP/policy-witness/policy-root-public.pem" \
+            --alpha-decision "$RUNNER_TEMP/policy-witness/witness-alpha-decision.json" \
+            --alpha-public-key "$RUNNER_TEMP/policy-witness/witness-alpha-public.pem" \
+            --bravo-decision "$RUNNER_TEMP/policy-witness/witness-bravo-decision.json" \
+            --bravo-public-key "$RUNNER_TEMP/policy-witness/witness-bravo-public.pem" \
+            --output "$RUNNER_TEMP/aegis-go-policy-witness-receipt-v1.json"
+          cd ../../..
+          python -m truepanel.aegis.policy_witness_consensus \
+            --python-receipt "$RUNNER_TEMP/policy-witness/aegis-independent-policy-witness-receipt-v1.json" \
+            --go-receipt "$RUNNER_TEMP/aegis-go-policy-witness-receipt-v1.json" \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-policy-witness-consensus-receipt-v1.json"
+          python -m truepanel.holodeck.aegis_policy_witness_consensus \
+            --subject "$RUNNER_TEMP/staging/aegis-staging-commissioning-dossier-checkride-v1.json" \
+            --output "$RUNNER_TEMP/aegis-policy-witness-consensus-checkride-v1.json"
+          diff -u docs/evidence/aegis-policy-witness-consensus-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-policy-witness-consensus-checkride-v1.json"
+          test "$(jq -r .status "$RUNNER_TEMP/aegis-policy-witness-consensus-receipt-v1.json")" = "POLICY_WITNESS_DIVERSITY_REHEARSED"
+      - name: Preserve implementation-diverse policy evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-policy-witness-diversity
+          path: |
+            ${{ runner.temp }}/aegis-go-policy-witness-receipt-v1.json
+            ${{ runner.temp }}/aegis-policy-witness-consensus-receipt-v1.json
+            ${{ runner.temp }}/aegis-policy-witness-consensus-checkride-v1.json
+          if-no-files-found: error
