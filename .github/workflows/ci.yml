@@ -949,6 +949,7 @@ jobs:
             "$RUNNER_TEMP/aegis-independent-policy-witness-checkride-v1.json"
           test "$(jq -r .status "$RUNNER_TEMP/policy-witness/aegis-independent-policy-witness-receipt-v1.json")" = "INDEPENDENT_POLICY_WITNESS_REHEARSED"
           test ! -e "$RUNNER_TEMP/policy-witness/policy-root-private.pem"
+          test ! -e "$RUNNER_TEMP/policy-witness/policy-root-v2-private.pem"
           test ! -e "$RUNNER_TEMP/policy-witness/witness-alpha-private.pem"
           test ! -e "$RUNNER_TEMP/policy-witness/witness-bravo-private.pem"
       - name: Preserve public policy-witness evidence
@@ -959,12 +960,74 @@ jobs:
             ${{ runner.temp }}/policy-witness/policy.json
             ${{ runner.temp }}/policy-witness/policy.sig
             ${{ runner.temp }}/policy-witness/policy-root-public.pem
+            ${{ runner.temp }}/policy-witness/policy-root-v1.json
+            ${{ runner.temp }}/policy-witness/policy-root-v1.sig
+            ${{ runner.temp }}/policy-witness/policy-root-v2.json
+            ${{ runner.temp }}/policy-witness/policy-root-v2-old.sig
+            ${{ runner.temp }}/policy-witness/policy-root-v2-new.sig
+            ${{ runner.temp }}/policy-witness/policy-root-v2-public.pem
             ${{ runner.temp }}/policy-witness/witness-alpha-public.pem
             ${{ runner.temp }}/policy-witness/witness-bravo-public.pem
             ${{ runner.temp }}/policy-witness/witness-alpha-decision.json
             ${{ runner.temp }}/policy-witness/witness-bravo-decision.json
             ${{ runner.temp }}/policy-witness/aegis-independent-policy-witness-receipt-v1.json
             ${{ runner.temp }}/aegis-independent-policy-witness-checkride-v1.json
+          if-no-files-found: error
+
+  policy-root-rotation:
+    runs-on: ubuntu-latest
+    needs: [independent-policy-witness, policy-witness-diversity]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: development/interop/go-policy-root-rotation-oracle/go.mod
+      - name: Download same-run policy witness bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-independent-policy-witness
+          path: ${{ runner.temp }}
+      - name: Download same-run policy consensus receipt
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-policy-witness-diversity
+          path: ${{ runner.temp }}/diversity
+      - name: Require dual-implementation root continuity
+        run: |
+          python -m truepanel.aegis.policy_root_rotation \
+            --bundle "$RUNNER_TEMP/policy-witness" \
+            --output "$RUNNER_TEMP/aegis-python-policy-root-rotation-receipt-v1.json"
+          cd development/interop/go-policy-root-rotation-oracle
+          go run . \
+            --bundle "$RUNNER_TEMP/policy-witness" \
+            --output "$RUNNER_TEMP/aegis-go-policy-root-rotation-receipt-v1.json"
+          cd ../../..
+          python -m truepanel.aegis.policy_root_rotation_consensus \
+            --python-receipt "$RUNNER_TEMP/aegis-python-policy-root-rotation-receipt-v1.json" \
+            --go-receipt "$RUNNER_TEMP/aegis-go-policy-root-rotation-receipt-v1.json" \
+            --predecessor-receipt "$RUNNER_TEMP/diversity/aegis-policy-witness-consensus-receipt-v1.json" \
+            --output "$RUNNER_TEMP/aegis-policy-root-rotation-consensus-v1.json"
+          python -m truepanel.holodeck.aegis_policy_root_rotation \
+            --output "$RUNNER_TEMP/aegis-policy-root-rotation-checkride-v1.json"
+          diff -u docs/evidence/aegis-policy-root-rotation-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-policy-root-rotation-checkride-v1.json"
+          test "$(jq -r .status "$RUNNER_TEMP/aegis-policy-root-rotation-consensus-v1.json")" = "POLICY_ROOT_ROTATION_REHEARSED"
+      - name: Preserve policy-root continuity evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-policy-root-rotation
+          path: |
+            ${{ runner.temp }}/aegis-python-policy-root-rotation-receipt-v1.json
+            ${{ runner.temp }}/aegis-go-policy-root-rotation-receipt-v1.json
+            ${{ runner.temp }}/aegis-policy-root-rotation-consensus-v1.json
+            ${{ runner.temp }}/aegis-policy-root-rotation-checkride-v1.json
           if-no-files-found: error
 
   policy-witness-diversity:

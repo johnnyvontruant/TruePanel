@@ -28,7 +28,7 @@ def test_real_signed_policy_and_two_distinct_witnesses_pass(tmp_path):
     assert receipt["status"] == STATUS_REHEARSED
     assert receipt["witnesses"] == ["witness-alpha", "witness-bravo"]
     assert not list(bundle.glob("*-private.pem"))
-    assert len(list(bundle.glob("*-public.pem"))) == 3
+    assert len(list(bundle.glob("*-public.pem"))) == 4
 
 
 def test_corrupt_witness_signature_holds(tmp_path):

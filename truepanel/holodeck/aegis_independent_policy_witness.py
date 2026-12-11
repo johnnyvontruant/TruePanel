@@ -27,6 +27,7 @@ from truepanel.aegis.independent_policy_witness import (
     evaluate_policy_witness,
     verify_policy_bundle,
 )
+from truepanel.aegis.policy_root_rotation import build_root
 
 
 def _external_receipt(subject: bytes) -> dict[str, Any]:
@@ -132,8 +133,40 @@ def export_signed_policy_witness_bundle(
     (output_directory / "policy.json").write_bytes(canonical(policy) + b"\n")
     (output_directory / "policy.sig").write_bytes(policy_signature)
 
+    successor_private, successor_public = _generate_keypair(
+        output_directory, "policy-root-v2"
+    )
+    old_key_sha256 = digest(policy_public.read_bytes())
+    new_key_sha256 = digest(successor_public.read_bytes())
+    policy_sha256 = digest(canonical(policy))
+    root_v1 = build_root(
+        version=1,
+        active_key_sha256=old_key_sha256,
+        policy_sha256=policy_sha256,
+        predecessor_sha256=None,
+        revoked_key_sha256=[],
+    )
+    root_v2 = build_root(
+        version=2,
+        active_key_sha256=new_key_sha256,
+        policy_sha256=policy_sha256,
+        predecessor_sha256=digest(canonical(root_v1)),
+        revoked_key_sha256=[old_key_sha256],
+    )
+    (output_directory / "policy-root-v1.json").write_bytes(canonical(root_v1) + b"\n")
+    (output_directory / "policy-root-v1.sig").write_bytes(
+        _sign(policy_private, canonical(root_v1), output_directory, "root-v1")
+    )
+    (output_directory / "policy-root-v2.json").write_bytes(canonical(root_v2) + b"\n")
+    (output_directory / "policy-root-v2-old.sig").write_bytes(
+        _sign(policy_private, canonical(root_v2), output_directory, "root-v2-old")
+    )
+    (output_directory / "policy-root-v2-new.sig").write_bytes(
+        _sign(successor_private, canonical(root_v2), output_directory, "root-v2-new")
+    )
+
     public_keys: dict[str, Path] = {}
-    private_keys = [policy_private]
+    private_keys = [policy_private, successor_private]
     for decision in decisions:
         identity = decision["witness_id"]
         private_key, public_key = _generate_keypair(output_directory, identity)
