@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.06.1",
-  "updated_at": "2026-12-06",
+  "registry_version": "2026.12.10.1",
+  "updated_at": "2026-12-10",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1496,6 +1496,25 @@
       "revisit_conditions": ["two separately operated offline runners and approved custodians exist", "hardware-backed policy-root and witness keys are commissioned", "signed root rotation and revocation are defined", "independently captured staging evidence is approved", "an external Witness interoperability fixture is available", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Run the Python and Go policy witnesses on separately operated offline runners with hardware-backed keys and governed root rotation, then require exact receipt consensus before any trust promotion.",
       "freshness": {"reviewed_at": "2026-12-09", "review_after": "2027-06-09"}
+    },
+    {
+      "id": "TP-EXP-0085", "title": "AEGIS governed policy-root rotation", "state": "COMPLETED",
+      "hypothesis": "A contiguous recovery-policy root can require predecessor and successor signatures explicit old-key revocation and cross-implementation consensus without granting operational authority.",
+      "value": "Closes the policy-root continuity and revocation mechanism gap while preserving replaceable offline Python and Go verification and explicit custody gaps.",
+      "prior_art": ["TUF immediate-predecessor and successor root thresholds", "python-tuf trusted metadata update_root tests", "Sigstore root-signing ceremonies", "Witness signed DSSE policy", "SPIFFE monotonic bundle sequence and trust-domain separation"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-policy-root-rotation", "pr": null, "commits": []},
+      "protocol": ["consume the exact same-run signed policy bundle and predecessor implementation-diversity receipt", "create root versions one and two with distinct ephemeral Ed25519 keys", "bind the exact predecessor digest and require contiguous versions", "verify root version two with both predecessor and successor keys", "explicitly revoke and remove the predecessor key", "evaluate the same public bundle with Python OpenSSL and Go standard-library implementations", "run eight Go mutations and eleven cross-implementation or semantic hold scenarios", "delete all private keys before artifact preservation", "preserve deterministic HoloDeck and sanitized Black Box evidence", "correlate eight related signals into at most one probable-cause incident", "deny network runtime deployment storage mutation trust promotion and hardware authority"],
+      "fixtures": ["aegis-policy-root-rotation-checkride-v1", "tests/test_aegis_policy_root_rotation.py", "development/interop/go-policy-root-rotation-oracle"],
+      "success_criteria": ["one exact dual-threshold root rotation reaches Python and Go consensus", "eleven predecessor signature successor signature version digest key revocation expiry implementation or authority paths hold", "the Go oracle verifies four signatures and holds eight internal mutations", "all twelve Black Box frames are privacy sanitized", "the accepted matrix reaches 146/146", "eight signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "network runtime deployment production-trust and hardware authority remain zero"],
+      "abort_criteria": ["a self-signed successor root can replace predecessor continuity", "a predecessor signature substitutes for successor proof of possession", "a version jump is accepted", "a revoked key remains active", "one implementation can override disagreement", "ephemeral software keys are called separately operated or hardware backed", "a private key is committed or preserved", "a network trust service or admission controller is embedded", "a rehearsal is called production trusted", "operational authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-policy-root-rotation-checkride-v1.json", "sha256": "7cd9dc97bf27fa96056038a4aaa84bcda053a78341cd0b367b6eedf688642f8e"}, {"path": "docs/AEGIS_POLICY_ROOT_ROTATION.md", "sha256": "8ab52f5e27ec2533709ac94af521c825c7aec9129fdc757d97776ce9b7d7b98c"}],
+      "outcome": {"conclusion": "One exact dual-threshold policy-root rotation reaches Python and Go consensus and eleven continuity signature revocation expiry implementation or authority paths hold; eight signals correlate to one incident with zero network runtime deployment trust or hardware authority."},
+      "invalidated_assumptions": ["a successor self-signature alone establishes continuity", "an old-root signature proves successor key possession", "version jumps are harmless when the final root is valid", "removing an old key without explicit revocation is unambiguous", "cryptographic key separation proves independent operator custody", "a full update framework is required to adopt dual-threshold root semantics"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_policy_root_rotation --output /tmp/aegis-policy-root-rotation-checkride-v1.json", "pytest -q tests/test_aegis_policy_root_rotation.py tests/test_aegis_independent_policy_witness.py tests/test_aegis_policy_witness_consensus.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["two separately operated offline root custodians and approved reviewers exist", "hardware-backed threshold keys are commissioned", "emergency root-revocation and recovery procedures are approved", "independently captured staging evidence is available", "an external TUF or Witness interoperability ceremony is selected", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Run a threshold-greater-than-one version of this exact ceremony on separately operated offline hardware-backed custodians and feed only the public bundle into both verifiers before any staging trust promotion.",
+      "freshness": {"reviewed_at": "2026-12-10", "review_after": "2027-06-10"}
     }
   ]
 }
