@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.10.1",
-  "updated_at": "2026-12-10",
+  "registry_version": "2026.12.11.1",
+  "updated_at": "2026-12-11",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1515,6 +1515,25 @@
       "revisit_conditions": ["two separately operated offline root custodians and approved reviewers exist", "hardware-backed threshold keys are commissioned", "emergency root-revocation and recovery procedures are approved", "independently captured staging evidence is available", "an external TUF or Witness interoperability ceremony is selected", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Run a threshold-greater-than-one version of this exact ceremony on separately operated offline hardware-backed custodians and feed only the public bundle into both verifiers before any staging trust promotion.",
       "freshness": {"reviewed_at": "2026-12-10", "review_after": "2027-06-10"}
+    },
+    {
+      "id": "TP-EXP-0086", "title": "AEGIS policy-root approval quorum", "state": "COMPLETED",
+      "hypothesis": "Five distinct authorized keys and three unique digest-bound approvals can rehearse a fail-closed root ceremony without claiming independent custody or granting operational authority.",
+      "value": "Adds explicit multi-approval governance mechanics around the implementation-diverse root rotation while keeping real custodian and hardware gaps visible.",
+      "prior_art": ["TUF unique-KEYID threshold counting", "Sigstore five-keyholder three-signature ceremony", "Uptane role threshold and root revocation", "RSTUF offline root ceremony", "Witness signed policy"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-policy-root-quorum", "pr": null, "commits": []},
+      "protocol": ["consume the same-run root-v2 artifact and implementation-diverse root-rotation receipt", "bind exact root bytes generation five sorted key digests threshold expiry and authority denials into one manifest", "generate five ephemeral Ed25519 keypairs", "retain exactly three unique approvals over canonical manifest bytes", "delete every private key before preservation", "reject insufficient invalid duplicate unauthorized substituted skipped downgraded expired or authority-bearing paths", "preserve deterministic HoloDeck and sanitized Black Box evidence", "correlate nine signals into at most one incident", "deny network runtime deployment storage mutation trust promotion and hardware authority"],
+      "fixtures": ["aegis-policy-root-quorum-checkride-v1", "tests/test_aegis_policy_root_quorum.py"],
+      "success_criteria": ["one three-of-five unique approval quorum rehearses", "eleven predecessor signature identity digest generation roster threshold expiry or authority paths hold", "all private keys are absent from artifacts", "all twelve Black Box frames are privacy sanitized", "the accepted matrix reaches 158/158", "nine signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "network runtime deployment production-trust and hardware authority remain zero"],
+      "abort_criteria": ["one key counts more than once", "an unauthorized key contributes", "fewer than three approvals pass", "the threshold can be lowered for availability", "approvals bind a summary instead of exact root bytes", "ephemeral keys are called independent custodians", "a private key is preserved", "quorum automatically publishes or deploys", "a rehearsal is called production trusted", "operational authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-policy-root-quorum-checkride-v1.json", "sha256": "6cc876d67480612d482e77632aad416718dbd811fa43a802ce92563155047094"}, {"path": "docs/AEGIS_POLICY_ROOT_QUORUM.md", "sha256": "882b7ae589fe7fcd6c65ff2ea150a44d63658a26be193aed30e4b8501cd78eab"}],
+      "outcome": {"conclusion": "One exact three-of-five approval quorum rehearses and eleven predecessor signature identity digest generation roster threshold expiry or authority paths hold; nine signals correlate to one incident with zero network runtime deployment trust or hardware authority."},
+      "invalidated_assumptions": ["three signatures imply three custodians", "five roster slots imply five unique keys", "availability justifies threshold downgrade", "a human-readable summary is sufficient signing input", "quorum success authorizes publication", "real ceremony behavior requires importing a complete TUF service"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_policy_root_quorum --output /tmp/aegis-policy-root-quorum-checkride-v1.json", "pytest -q tests/test_aegis_policy_root_quorum.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["separately operated custodians and reviewed identities exist", "hardware-backed keys are commissioned", "a second independent quorum verifier is selected", "defunct ceremony and emergency recovery procedures are approved", "independently captured staging evidence is available", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Add an independently implemented quorum verifier, then run the exact public ceremony contract with separately operated hardware-backed custodians before any staging trust promotion.",
+      "freshness": {"reviewed_at": "2026-12-11", "review_after": "2027-06-11"}
     }
   ]
 }

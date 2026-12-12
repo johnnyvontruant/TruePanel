@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.10.1 · refreshed 2026-12-10 · 79 experiment(s)
+Registry version 2026.12.11.1 · refreshed 2026-12-11 · 80 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -635,3 +635,11 @@ One exact dual-threshold policy-root rotation reaches Python and Go consensus an
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Run a threshold-greater-than-one version of this exact ceremony on separately operated offline hardware-backed custodians and feed only the public bundle into both verifiers before any staging trust promotion.
 - Revisit when: two separately operated offline root custodians and approved reviewers exist; hardware-backed threshold keys are commissioned; emergency root-revocation and recovery procedures are approved; independently captured staging evidence is available; an external TUF or Witness interoperability ceremony is selected; physical commissioning or production deployment is proposed
+
+## TP-EXP-0086 · AEGIS policy-root approval quorum
+
+One exact three-of-five approval quorum rehearses and eleven predecessor signature identity digest generation roster threshold expiry or authority paths hold; nine signals correlate to one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Add an independently implemented quorum verifier, then run the exact public ceremony contract with separately operated hardware-backed custodians before any staging trust promotion.
+- Revisit when: separately operated custodians and reviewed identities exist; hardware-backed keys are commissioned; a second independent quorum verifier is selected; defunct ceremony and emergency recovery procedures are approved; independently captured staging evidence is available; physical commissioning or production deployment is proposed
