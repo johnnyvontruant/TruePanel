@@ -1030,6 +1030,52 @@ jobs:
             ${{ runner.temp }}/aegis-policy-root-rotation-checkride-v1.json
           if-no-files-found: error
 
+  policy-root-quorum:
+    runs-on: ubuntu-latest
+    needs: [independent-policy-witness, policy-root-rotation]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Download same-run policy root bundle
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-independent-policy-witness
+          path: ${{ runner.temp }}
+      - name: Download same-run root rotation receipt
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-policy-root-rotation
+          path: ${{ runner.temp }}/rotation
+      - name: Require three-of-five unique approval quorum
+        run: |
+          python -m truepanel.holodeck.aegis_policy_root_quorum \
+            --root-v2 "$RUNNER_TEMP/policy-witness/policy-root-v2.json" \
+            --export-bundle "$RUNNER_TEMP/policy-root-quorum" \
+            --output "$RUNNER_TEMP/aegis-policy-root-quorum-checkride-v1.json"
+          python -m truepanel.aegis.policy_root_quorum \
+            --bundle "$RUNNER_TEMP/policy-root-quorum" \
+            --predecessor-receipt "$RUNNER_TEMP/rotation/aegis-policy-root-rotation-consensus-v1.json" \
+            --output "$RUNNER_TEMP/aegis-policy-root-quorum-receipt-v1.json"
+          diff -u docs/evidence/aegis-policy-root-quorum-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-policy-root-quorum-checkride-v1.json"
+          test "$(jq -r .status "$RUNNER_TEMP/aegis-policy-root-quorum-receipt-v1.json")" = "POLICY_ROOT_QUORUM_REHEARSED"
+          test "$(find "$RUNNER_TEMP/policy-root-quorum" -name '*-private.pem' -print -quit)" = ""
+      - name: Preserve public quorum evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-policy-root-quorum
+          path: |
+            ${{ runner.temp }}/policy-root-quorum/ceremony.json
+            ${{ runner.temp }}/policy-root-quorum/approvals.json
+            ${{ runner.temp }}/policy-root-quorum/custodian-*-public.pem
+            ${{ runner.temp }}/aegis-policy-root-quorum-receipt-v1.json
+            ${{ runner.temp }}/aegis-policy-root-quorum-checkride-v1.json
+          if-no-files-found: error
+
   policy-witness-diversity:
     runs-on: ubuntu-latest
     needs: [staging-commissioning-dossier, external-dsse-conformance, independent-policy-witness]
