@@ -135,6 +135,7 @@ func uniqueSorted(values []string) []string {
 			seen[value] = true
 			result = append(result, value)
 		}
+	}
 	sort.Strings(result)
 	return result
 }
