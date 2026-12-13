@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.11.1 · refreshed 2026-12-11 · 80 experiment(s)
+Registry version 2026.12.12.1 · refreshed 2026-12-12 · 81 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -643,3 +643,11 @@ One exact three-of-five approval quorum rehearses and eleven predecessor signatu
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Add an independently implemented quorum verifier, then run the exact public ceremony contract with separately operated hardware-backed custodians before any staging trust promotion.
 - Revisit when: separately operated custodians and reviewed identities exist; hardware-backed keys are commissioned; a second independent quorum verifier is selected; defunct ceremony and emergency recovery procedures are approved; independently captured staging evidence is available; physical commissioning or production deployment is proposed
+
+## TP-EXP-0087 · AEGIS implementation-diverse policy-root quorum consensus
+
+One exact Python and Go 3-of-5 quorum consensus passes and fifteen implementation identity digest roster threshold coverage network unsafe or authority disagreements hold; ten signals correlate to one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Run the exact Python and Go receipt interfaces on separately operated runners then replace the five ephemeral signers with reviewed hardware-backed custodians in a supervised staging-only ceremony before any trust promotion.
+- Revisit when: separately operated verifier runners and reviewed identities exist; hardware-backed custodian keys are commissioned; defunct ceremony and emergency recovery procedures are approved; independently captured staging evidence is available; a supervised staging-only signing event is approved; physical commissioning or production deployment is proposed

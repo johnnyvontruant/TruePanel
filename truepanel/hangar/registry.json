@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.11.1",
-  "updated_at": "2026-12-11",
+  "registry_version": "2026.12.12.1",
+  "updated_at": "2026-12-12",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1534,6 +1534,25 @@
       "revisit_conditions": ["separately operated custodians and reviewed identities exist", "hardware-backed keys are commissioned", "a second independent quorum verifier is selected", "defunct ceremony and emergency recovery procedures are approved", "independently captured staging evidence is available", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Add an independently implemented quorum verifier, then run the exact public ceremony contract with separately operated hardware-backed custodians before any staging trust promotion.",
       "freshness": {"reviewed_at": "2026-12-11", "review_after": "2027-06-11"}
+    },
+    {
+      "id": "TP-EXP-0087", "title": "AEGIS implementation-diverse policy-root quorum consensus", "state": "COMPLETED",
+      "hypothesis": "Independent Python OpenSSL and Go standard-library verifiers can agree on the exact public 3-of-5 policy-root ceremony and fail closed on parser cryptographic semantic or authority disagreement without granting operational authority.",
+      "value": "Closes the ceremony verifier common-mode gap with a replaceable dependency-free Go oracle exact receipt consensus and an executable cross-language CI contract.",
+      "prior_art": ["TUF unique-key threshold counting", "go-tuf public-key fingerprinted threshold verification", "go-tuf threshold-zero security advisory", "Sigstore staged root-signing workflow", "SLSA standalone verification receipts", "Uptane full unique-key verification", "Witness signed policy verification"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-policy-root-quorum-consensus", "pr": null, "commits": []},
+      "protocol": ["consume the exact public ceremony root five-key roster three approvals and predecessor rotation receipt", "independently parse canonical JSON in Go without reusing Python serialization", "fingerprint actual PKIX public-key PEM bytes rather than trusting aliases", "verify three Ed25519 approvals with Go standard library", "require exactly five authorized keys and threshold three", "run twelve Go hold cases including noncanonical manifest and threshold downgrade", "require Python OpenSSL and Go exact digest roster threshold signer authority and safety agreement", "preserve deterministic HoloDeck and sanitized Black Box evidence", "correlate ten related signals into at most one probable-cause incident", "deny network runtime deployment storage mutation trust promotion and hardware authority"],
+      "fixtures": ["aegis-policy-root-quorum-consensus-checkride-v1", "tests/test_aegis_policy_root_quorum_consensus.py", "development/interop/go-policy-root-quorum-oracle"],
+      "success_criteria": ["one exact Python and Go three-of-five quorum consensus passes", "fifteen implementation identity digest roster threshold coverage network unsafe or authority disagreements hold", "the Go oracle verifies three signatures and holds twelve semantic mutations", "all sixteen Black Box frames are privacy sanitized", "the accepted matrix reaches 176/176", "ten signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "network runtime deployment production-trust and hardware authority remain zero"],
+      "abort_criteria": ["one implementation can override disagreement", "noncanonical manifest bytes pass", "public-key aliases count as distinct custodians", "zero two or otherwise downgraded thresholds pass", "negative coverage is absent", "a runtime or network dependency is introduced", "local processes are called separately operated", "ephemeral software keys are called hardware backed", "a rehearsal is called production trusted", "operational authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-policy-root-quorum-consensus-checkride-v1.json", "sha256": "a2df454c170ff70a5b57a4c2f609090f175cb8447a86836f110f30b15ce219db"}, {"path": "docs/AEGIS_POLICY_ROOT_QUORUM_CONSENSUS.md", "sha256": "42424febe510662701e4583359b2f1cd7c329f28140526d1c0572f6d42d626f8"}],
+      "outcome": {"conclusion": "One exact Python and Go 3-of-5 quorum consensus passes and fifteen implementation identity digest roster threshold coverage network unsafe or authority disagreements hold; ten signals correlate to one incident with zero network runtime deployment trust or hardware authority."},
+      "invalidated_assumptions": ["a cryptographically valid quorum eliminates parser common-mode risk", "distinct key identifiers always mean distinct public keys", "any positive configured threshold is safe", "implementation diversity requires adding a production dependency", "one successful verifier can be preferred during disagreement", "two CI processes prove independently operated custody"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_policy_root_quorum_consensus --output /tmp/aegis-policy-root-quorum-consensus-checkride-v1.json", "cd development/interop/go-policy-root-quorum-oracle && go test ./...", "pytest -q tests/test_aegis_policy_root_quorum_consensus.py tests/test_aegis_policy_root_quorum.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["separately operated verifier runners and reviewed identities exist", "hardware-backed custodian keys are commissioned", "defunct ceremony and emergency recovery procedures are approved", "independently captured staging evidence is available", "a supervised staging-only signing event is approved", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Run the exact Python and Go receipt interfaces on separately operated runners then replace the five ephemeral signers with reviewed hardware-backed custodians in a supervised staging-only ceremony before any trust promotion.",
+      "freshness": {"reviewed_at": "2026-12-12", "review_after": "2027-06-12"}
     }
   ]
 }
