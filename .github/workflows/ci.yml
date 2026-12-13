@@ -1071,9 +1071,63 @@ jobs:
           path: |
             ${{ runner.temp }}/policy-root-quorum/ceremony.json
             ${{ runner.temp }}/policy-root-quorum/approvals.json
+            ${{ runner.temp }}/policy-root-quorum/policy-root-v2.json
             ${{ runner.temp }}/policy-root-quorum/custodian-*-public.pem
             ${{ runner.temp }}/aegis-policy-root-quorum-receipt-v1.json
             ${{ runner.temp }}/aegis-policy-root-quorum-checkride-v1.json
+          if-no-files-found: error
+
+  policy-root-quorum-consensus:
+    runs-on: ubuntu-latest
+    needs: [policy-root-quorum, policy-root-rotation]
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: "1.25.x"
+          cache-dependency-path: development/interop/go-policy-root-quorum-oracle/go.mod
+      - name: Download same-run quorum evidence
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-policy-root-quorum
+          path: ${{ runner.temp }}/quorum
+      - name: Download same-run root rotation receipt
+        uses: actions/download-artifact@v4
+        with:
+          name: aegis-policy-root-rotation
+          path: ${{ runner.temp }}/rotation
+      - name: Require Python and Go quorum consensus
+        run: |
+          cd development/interop/go-policy-root-quorum-oracle
+          go test ./...
+          go run . \
+            --bundle "$RUNNER_TEMP/quorum/policy-root-quorum" \
+            --predecessor-receipt "$RUNNER_TEMP/rotation/aegis-policy-root-rotation-consensus-v1.json" \
+            --output "$RUNNER_TEMP/aegis-go-policy-root-quorum-receipt-v1.json"
+          cd ../../..
+          python -m truepanel.aegis.policy_root_quorum_consensus \
+            --python-receipt "$RUNNER_TEMP/quorum/aegis-policy-root-quorum-receipt-v1.json" \
+            --go-receipt "$RUNNER_TEMP/aegis-go-policy-root-quorum-receipt-v1.json" \
+            --output "$RUNNER_TEMP/aegis-policy-root-quorum-consensus-receipt-v1.json"
+          python -m truepanel.holodeck.aegis_policy_root_quorum_consensus \
+            --output "$RUNNER_TEMP/aegis-policy-root-quorum-consensus-checkride-v1.json"
+          diff -u docs/evidence/aegis-policy-root-quorum-consensus-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-policy-root-quorum-consensus-checkride-v1.json"
+          test "$(jq -r .status "$RUNNER_TEMP/aegis-policy-root-quorum-consensus-receipt-v1.json")" = "POLICY_ROOT_QUORUM_CONSENSUS_REHEARSED"
+      - name: Preserve implementation-diverse quorum evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: aegis-policy-root-quorum-consensus
+          path: |
+            ${{ runner.temp }}/aegis-go-policy-root-quorum-receipt-v1.json
+            ${{ runner.temp }}/aegis-policy-root-quorum-consensus-receipt-v1.json
+            ${{ runner.temp }}/aegis-policy-root-quorum-consensus-checkride-v1.json
           if-no-files-found: error
 
   policy-witness-diversity:
