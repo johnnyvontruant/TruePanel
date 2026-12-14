@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.12.1 · refreshed 2026-12-12 · 81 experiment(s)
+Registry version 2026.12.13.1 · refreshed 2026-12-13 · 82 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -651,3 +651,11 @@ One exact Python and Go 3-of-5 quorum consensus passes and fifteen implementatio
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Run the exact Python and Go receipt interfaces on separately operated runners then replace the five ephemeral signers with reviewed hardware-backed custodians in a supervised staging-only ceremony before any trust promotion.
 - Revisit when: separately operated verifier runners and reviewed identities exist; hardware-backed custodian keys are commissioned; defunct ceremony and emergency recovery procedures are approved; independently captured staging evidence is available; a supervised staging-only signing event is approved; physical commissioning or production deployment is proposed
+
+## TP-EXP-0088 · AEGIS cross-runner policy-root quorum consensus
+
+One Linux Python and macOS Go cross-runner consensus rehearses and nineteen implementation receipt job platform run source bundle isolation secret network or authority paths hold; eleven signals correlate to one incident with zero separate organizations attestation deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Add least-privilege signed artifact provenance for both runner receipts then execute the exact interfaces in separately administered organizations before any supervised hardware-backed staging ceremony.
+- Revisit when: least-privilege GitHub artifact attestations are reviewed; verifier jobs can run in separately administered organizations; hardware-backed custodian keys are commissioned; real operator identities and supervised staging are approved; physical commissioning or production deployment is proposed
