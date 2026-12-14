@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.12.1",
-  "updated_at": "2026-12-12",
+  "registry_version": "2026.12.13.1",
+  "updated_at": "2026-12-13",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1553,6 +1553,25 @@
       "revisit_conditions": ["separately operated verifier runners and reviewed identities exist", "hardware-backed custodian keys are commissioned", "defunct ceremony and emergency recovery procedures are approved", "independently captured staging evidence is available", "a supervised staging-only signing event is approved", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Run the exact Python and Go receipt interfaces on separately operated runners then replace the five ephemeral signers with reviewed hardware-backed custodians in a supervised staging-only ceremony before any trust promotion.",
       "freshness": {"reviewed_at": "2026-12-12", "review_after": "2027-06-12"}
+    },
+    {
+      "id": "TP-EXP-0088", "title": "AEGIS cross-runner policy-root quorum consensus", "state": "COMPLETED",
+      "hypothesis": "Fresh Linux and macOS hosted jobs can independently verify one public 3-of-5 policy-root ceremony and bind their verdicts to exact run source bundle and receipt digests before a third job reaches consensus without claiming organizational independence.",
+      "value": "Reduces same-runner and same-platform common-mode risk with digest-bound public handoffs while keeping artifact attestation operator independence and hardware custody gaps explicit.",
+      "prior_art": ["GitHub Actions fresh per-job runners", "SLSA hosted and isolated build requirements", "in-toto functionary material and product rules", "GitHub Sigstore artifact attestations", "Sigstore staged root-signing workflow", "TUF threshold compromise resilience"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-cross-runner-quorum-consensus", "pr": null, "commits": []},
+      "protocol": ["re-run Python OpenSSL quorum verification on a fresh GitHub-hosted Linux job", "run Go standard-library tests and quorum verification on a fresh GitHub-hosted macOS job", "digest every relative public-bundle path and body while rejecting symlinks", "bind each verdict to canonical receipt digest workflow run attempt source revision job identity and runner OS", "upload only public verifier and runner receipts", "let a third job compare receipts without downloading the original ceremony bundle", "reject implementation digest job OS run attempt source bundle hosted fresh secret network or authority disagreement", "preserve deterministic HoloDeck and sanitized Black Box evidence", "correlate eleven related signals into at most one probable-cause incident", "deny credential runtime deployment storage mutation trust promotion and hardware authority"],
+      "fixtures": ["aegis-cross-runner-quorum-consensus-checkride-v1", "tests/test_aegis_cross_runner_quorum_consensus.py", "truepanel/aegis/quorum_runner_receipt.py"],
+      "success_criteria": ["one Linux Python and macOS Go cross-runner consensus rehearses", "nineteen implementation receipt job platform run source bundle isolation secret network or authority paths hold", "all twenty Black Box frames are privacy sanitized", "the accepted matrix reaches 196/196", "eleven signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "separately operated organizations artifact attestations deployments hardware actions and production trust remain zero"],
+      "abort_criteria": ["one job supplies or overrides both verdicts", "the final consensus job receives private keys or silently re-verifies the original bundle", "different workflow runs attempts source revisions or bundles are combined", "job labels alone substitute for receipt digests", "a secret or verifier network dependency is introduced", "two jobs are called separately operated organizations", "an unattested runner claim is called production provenance", "a rehearsal is called production trusted", "operational authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-cross-runner-quorum-consensus-checkride-v1.json", "sha256": "e0abdd470c00c5ec5ef7f40eaec759e11004ba253be3d73591dd9803d81703e8"}, {"path": "docs/AEGIS_CROSS_RUNNER_QUORUM_CONSENSUS.md", "sha256": "03569161d90325a92bffa15d12a8845b1a93592e28d509f777d7cc62a6b38cd6"}],
+      "outcome": {"conclusion": "One Linux Python and macOS Go cross-runner consensus rehearses and nineteen implementation receipt job platform run source bundle isolation secret network or authority paths hold; eleven signals correlate to one incident with zero separate organizations attestation deployment trust or hardware authority."},
+      "invalidated_assumptions": ["implementation diversity inside one job isolates verifier execution", "fresh jobs prove organizational independence", "different operating systems remove the need to bind exact input bytes", "artifact transport identity is equivalent to signed provenance", "a consensus job should receive the original bundle", "runner isolation requires a new production dependency"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_cross_runner_quorum_consensus --output /tmp/aegis-cross-runner-quorum-consensus-checkride-v1.json", "pytest -q tests/test_aegis_cross_runner_quorum_consensus.py tests/test_aegis_policy_root_quorum_consensus.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["least-privilege GitHub artifact attestations are reviewed", "verifier jobs can run in separately administered organizations", "hardware-backed custodian keys are commissioned", "real operator identities and supervised staging are approved", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Add least-privilege signed artifact provenance for both runner receipts then execute the exact interfaces in separately administered organizations before any supervised hardware-backed staging ceremony.",
+      "freshness": {"reviewed_at": "2026-12-13", "review_after": "2027-06-13"}
     }
   ]
 }
