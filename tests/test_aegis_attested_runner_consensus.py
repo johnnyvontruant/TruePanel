@@ -1,0 +1,146 @@
+from __future__ import annotations
+
+import copy
+import json
+from pathlib import Path
+
+import pytest
+
+from truepanel.aegis.runner_attestation_consensus import (
+    STATUS_HOLD,
+    STATUS_REHEARSED,
+    build_verification_receipt,
+    evaluate_attested_runner_consensus,
+)
+from truepanel.holodeck.aegis_attested_runner_consensus import (
+    _evidence,
+    run_attested_runner_consensus_checkride,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+CHECKRIDE = ROOT / "docs/evidence/aegis-attested-runner-consensus-checkride-v1.json"
+
+
+def test_two_exact_attested_receipts_rehearse_without_inflating_independence():
+    result = evaluate_attested_runner_consensus(*_evidence())
+    assert result["status"] == STATUS_REHEARSED
+    assert result["artifact_attestations"] == 2
+    assert result["verified_transparency_timestamps"] == 2
+    assert result["separately_operated_verifier_organizations"] == 0
+    assert result["cryptographically_distinct_job_identities"] == 0
+    assert result["trusted_builder_isolation"] is False
+    assert result["production_trusted"] is False
+
+
+def test_subject_identity_transparency_and_authority_fail_closed():
+    values = list(_evidence())
+    changed = copy.deepcopy(values[4])
+    changed.update(
+        {
+            "subject_sha256": "0" * 64,
+            "repository_id": "999",
+            "verified_transparency_timestamps": 0,
+            "separately_operated": True,
+            "deployment_authority": True,
+        }
+    )
+    values[4] = changed
+    result = evaluate_attested_runner_consensus(*values)
+    assert result["status"] == STATUS_HOLD
+    assert {
+        "GoSubjectDigestMismatch",
+        "GoRepositoryIdentityMismatch",
+        "GoTransparencyTimestampMissing",
+        "GoOperatorClaimUnsupported",
+        "GoAuthorityEscalation",
+    } <= set(result["errors"])
+
+
+def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path):
+    subject = tmp_path / "receipt.json"
+    subject.write_text('{"ok":true}\n')
+    bundle = tmp_path / "bundle.json"
+    bundle.write_text("{}\n")
+    import hashlib
+
+    digest = hashlib.sha256(subject.read_bytes()).hexdigest()
+    verified = [
+        {
+            "verificationResult": {
+                "statement": {
+                    "predicateType": "https://slsa.dev/provenance/v1",
+                    "subject": [{"name": subject.name, "digest": {"sha256": digest}}],
+                },
+                "verifiedTimestamps": [{"type": "transparency-log"}],
+            }
+        }
+    ]
+    receipt = build_verification_receipt(
+        verified,
+        subject=subject,
+        bundle=bundle,
+        runner_job="policy-root-quorum-python-runner",
+        workflow_run_id=1,
+        workflow_run_attempt=1,
+        source_sha="1" * 40,
+    )
+    assert receipt["subject_sha256"] == digest
+    bad = copy.deepcopy(verified)
+    bad[0]["verificationResult"]["verifiedTimestamps"] = []
+    with pytest.raises(ValueError, match="transparency"):
+        build_verification_receipt(
+            bad,
+            subject=subject,
+            bundle=bundle,
+            runner_job="policy-root-quorum-python-runner",
+            workflow_run_id=1,
+            workflow_run_attempt=1,
+            source_sha="1" * 40,
+        )
+
+
+def test_checkride_is_deterministic_correlated_and_preserves_cooling_proof():
+    result = run_attested_runner_consensus_checkride()
+    assert result == json.loads(CHECKRIDE.read_bytes())
+    measurements = result["measurements"]
+    assert measurements["scenario_count"] == 22
+    assert measurements["pass_count"] == 1
+    assert measurements["hold_count"] == 21
+    assert measurements["coverage_total"] == measurements["coverage_trusted"] == 218
+    assert measurements["artifact_attestations"] == 2
+    assert measurements["separately_operated_verifier_organizations"] == 0
+    assert measurements["independent_alert_reduction_percent"] == 92
+    assert measurements["lead_samples"] == 27
+    assert measurements["unsafe_recoveries"] == 0
+
+
+def test_ci_mobile_hangar_and_prior_art_contracts():
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    ui = (ROOT / "truepanel/web/static/reliability-view.js").read_text()
+    report = (ROOT / "docs/AEGIS_ATTESTED_RUNNER_CONSENSUS.md").read_text()
+    registry = (ROOT / "truepanel/hangar/registry.json").read_text()
+    for term in (
+        "id-token: write",
+        "attestations: write",
+        "actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6",
+        "gh attestation verify",
+        "--deny-self-hosted-runners",
+        "aegis-python-runner-attestation-v1.json",
+        "aegis-go-runner-attestation-v1.json",
+    ):
+        assert term in workflow
+    assert "Attested Runner Consensus" in ui and "218 / 218 COVERED" in ui
+    assert "0 SEPARATE ORGS" in ui and "0 CRYPTO JOB IDS" in ui
+    assert "@media(max-width:760px)" in ui
+    assert "TP-EXP-0089" in registry
+    for term in (
+        "actions/attest",
+        "GitHub CLI",
+        "Sigstore",
+        "in-toto",
+        "SLSA",
+        "MIT",
+        "Apache-2.0",
+        "rejected",
+    ):
+        assert term in report

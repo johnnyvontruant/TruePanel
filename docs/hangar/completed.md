@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.13.1 · refreshed 2026-12-13 · 82 experiment(s)
+Registry version 2026.12.13.1 · refreshed 2026-12-13 · 83 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -659,3 +659,11 @@ One Linux Python and macOS Go cross-runner consensus rehearses and nineteen impl
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Add least-privilege signed artifact provenance for both runner receipts then execute the exact interfaces in separately administered organizations before any supervised hardware-backed staging ceremony.
 - Revisit when: least-privilege GitHub artifact attestations are reviewed; verifier jobs can run in separately administered organizations; hardware-backed custodian keys are commissioned; real operator identities and supervised staging are approved; physical commissioning or production deployment is proposed
+
+## TP-EXP-0089 · AEGIS attested cross-runner consensus
+
+One exact two-subject Sigstore consensus rehearses and twenty-one predecessor subject identity run predicate issuer timestamp workflow policy bundle or authority paths hold; twelve signals correlate into one incident with zero separate organizations crypto job identities trusted-builder isolation deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Move receipt creation and signing into a protected reusable builder then execute the exact interfaces in separately administered organizations before any supervised hardware-backed staging ceremony.
+- Revisit when: a protected reusable verifier workflow is approved; verifier roles can run in separately administered organizations; hardware-backed custodian keys are commissioned; real operator identities and supervised staging are approved; physical commissioning or production deployment is proposed
