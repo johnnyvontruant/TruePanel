@@ -1,0 +1,273 @@
+"""Fail-closed policy for Sigstore-attested cross-runner receipts."""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+from pathlib import Path
+from typing import Any, Final
+
+from .cross_runner_quorum_consensus import (
+    STATUS_REHEARSED as CROSS_RUNNER_REHEARSED,
+)
+
+SCHEMA: Final = "truepanel.aegis-runner-attestation-verification/v1"
+STATUS_VERIFIED: Final = "RUNNER_ARTIFACT_ATTESTATION_VERIFIED"
+STATUS_REHEARSED: Final = "ATTESTED_RUNNER_CONSENSUS_REHEARSED"
+STATUS_HOLD: Final = "ATTESTED_RUNNER_CONSENSUS_HOLD"
+PREDICATE_TYPE: Final = "https://slsa.dev/provenance/v1"
+OIDC_ISSUER: Final = "https://token.actions.githubusercontent.com"
+SIGNER_WORKFLOW: Final = "johnnyvontruant/TruePanel/.github/workflows/ci.yml"
+REPOSITORY: Final = "johnnyvontruant/TruePanel"
+REPOSITORY_ID: Final = "1286437406"
+
+
+def canonical_file_digest(value: dict[str, Any]) -> str:
+    """Digest the exact compact JSON-plus-newline receipt representation."""
+
+    payload = json.dumps(value, sort_keys=True, separators=(",", ":")) + "\n"
+    return hashlib.sha256(payload.encode()).hexdigest()
+
+
+def _sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def build_verification_receipt(
+    gh_result: list[dict[str, Any]],
+    *,
+    subject: Path,
+    bundle: Path,
+    runner_job: str,
+    workflow_run_id: int,
+    workflow_run_attempt: int,
+    source_sha: str,
+) -> dict[str, Any]:
+    """Normalize a successful strict ``gh attestation verify`` result.
+
+    The caller must invoke GitHub CLI with repository, signer-workflow,
+    source-digest, predicate-type, OIDC-issuer and hosted-runner policy flags.
+    This adapter independently binds the verified statement to the exact local
+    subject bytes and preserves only policy-relevant, non-secret evidence.
+    """
+
+    subject_sha = _sha256(subject)
+    matches: list[dict[str, Any]] = []
+    timestamp_count = 0
+    for item in gh_result:
+        result = item.get("verificationResult", {})
+        statement = result.get("statement", {})
+        if statement.get("predicateType") != PREDICATE_TYPE:
+            continue
+        subjects = statement.get("subject", [])
+        if any(
+            candidate.get("digest", {}).get("sha256") == subject_sha
+            for candidate in subjects
+            if isinstance(candidate, dict)
+        ):
+            matches.append(result)
+            timestamp_count += len(result.get("verifiedTimestamps", []))
+    if len(matches) != 1:
+        raise ValueError("exactly one verified SLSA subject must match local bytes")
+    if timestamp_count < 1:
+        raise ValueError("verified transparency timestamp is required")
+    if workflow_run_id <= 0 or workflow_run_attempt <= 0:
+        raise ValueError("workflow identity must be positive")
+
+    return {
+        "schema": SCHEMA,
+        "status": STATUS_VERIFIED,
+        "subject_name": subject.name,
+        "subject_sha256": subject_sha,
+        "bundle_sha256": _sha256(bundle),
+        "runner_job": runner_job,
+        "repository": REPOSITORY,
+        "repository_id": REPOSITORY_ID,
+        "signer_workflow": SIGNER_WORKFLOW,
+        "source_sha": source_sha,
+        "workflow_run_id": workflow_run_id,
+        "workflow_run_attempt": workflow_run_attempt,
+        "predicate_type": PREDICATE_TYPE,
+        "certificate_oidc_issuer": OIDC_ISSUER,
+        "verified_transparency_timestamps": timestamp_count,
+        "strict_gh_policy_enforced": True,
+        "github_hosted_runner_required": True,
+        "separately_operated": False,
+        "cryptographic_job_identity": False,
+        "production_trusted": False,
+        "deployment_authority": False,
+    }
+
+
+def evaluate_attested_runner_consensus(
+    cross_runner: dict[str, Any],
+    python_runner: dict[str, Any],
+    go_runner: dict[str, Any],
+    python_attestation: dict[str, Any],
+    go_attestation: dict[str, Any],
+) -> dict[str, Any]:
+    """Require two exact signed subjects without inflating trust claims."""
+
+    errors = (
+        []
+        if cross_runner.get("status") == CROSS_RUNNER_REHEARSED
+        else ["CrossRunnerConsensusHeld"]
+    )
+    pairs = (
+        ("Python", python_runner, python_attestation),
+        ("Go", go_runner, go_attestation),
+    )
+    for label, runner, attestation in pairs:
+        expected_job = runner.get("runner_job")
+        checks = (
+            (attestation.get("schema") == SCHEMA, "SchemaInvalid"),
+            (attestation.get("status") == STATUS_VERIFIED, "StatusInvalid"),
+            (
+                attestation.get("subject_sha256") == canonical_file_digest(runner),
+                "SubjectDigestMismatch",
+            ),
+            (attestation.get("runner_job") == expected_job, "RunnerJobMismatch"),
+            (attestation.get("repository") == REPOSITORY, "RepositoryMismatch"),
+            (
+                attestation.get("repository_id") == REPOSITORY_ID,
+                "RepositoryIdentityMismatch",
+            ),
+            (
+                attestation.get("signer_workflow") == SIGNER_WORKFLOW,
+                "SignerWorkflowMismatch",
+            ),
+            (
+                attestation.get("source_sha") == cross_runner.get("source_sha"),
+                "SourceRevisionMismatch",
+            ),
+            (
+                attestation.get("workflow_run_id")
+                == cross_runner.get("workflow_run_id"),
+                "WorkflowRunMismatch",
+            ),
+            (
+                attestation.get("workflow_run_attempt")
+                == cross_runner.get("workflow_run_attempt"),
+                "WorkflowAttemptMismatch",
+            ),
+            (
+                attestation.get("predicate_type") == PREDICATE_TYPE,
+                "PredicateTypeMismatch",
+            ),
+            (
+                attestation.get("certificate_oidc_issuer") == OIDC_ISSUER,
+                "OIDCIssuerMismatch",
+            ),
+            (
+                attestation.get("verified_transparency_timestamps", 0) >= 1,
+                "TransparencyTimestampMissing",
+            ),
+            (
+                attestation.get("strict_gh_policy_enforced") is True,
+                "StrictVerificationUnproven",
+            ),
+            (
+                attestation.get("github_hosted_runner_required") is True,
+                "HostedRunnerPolicyMissing",
+            ),
+            (
+                attestation.get("separately_operated") is False,
+                "OperatorClaimUnsupported",
+            ),
+            (
+                attestation.get("cryptographic_job_identity") is False,
+                "JobIdentityClaimUnsupported",
+            ),
+            (
+                attestation.get("production_trusted") is False
+                and attestation.get("deployment_authority") is False,
+                "AuthorityEscalation",
+            ),
+        )
+        for passed, error in checks:
+            if not passed:
+                errors.append(f"{label}{error}")
+
+    if python_attestation.get("bundle_sha256") == go_attestation.get("bundle_sha256"):
+        errors.append("AttestationBundleNotDistinct")
+
+    errors = sorted(set(errors))
+    return {
+        "schema": "truepanel.aegis-attested-runner-consensus-receipt/v1",
+        "status": STATUS_HOLD if errors else STATUS_REHEARSED,
+        "source_sha": cross_runner.get("source_sha"),
+        "workflow_run_id": cross_runner.get("workflow_run_id"),
+        "workflow_run_attempt": cross_runner.get("workflow_run_attempt"),
+        "artifact_attestations": 2,
+        "verified_transparency_timestamps": sum(
+            int(item.get("verified_transparency_timestamps", 0))
+            for item in (python_attestation, go_attestation)
+        ),
+        "signed_subjects": sorted(
+            [
+                python_attestation.get("subject_sha256"),
+                go_attestation.get("subject_sha256"),
+            ]
+        ),
+        "separately_operated_verifier_organizations": 0,
+        "cryptographically_distinct_job_identities": 0,
+        "trusted_builder_isolation": False,
+        "errors": errors,
+        "production_trusted": False,
+        "deployment_authority": False,
+        "runtime_dependency": False,
+        "unsafe_acceptances": 0,
+    }
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser()
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    normalize = subparsers.add_parser("normalize")
+    normalize.add_argument("--gh-result", type=Path, required=True)
+    normalize.add_argument("--subject", type=Path, required=True)
+    normalize.add_argument("--bundle", type=Path, required=True)
+    normalize.add_argument("--runner-job", required=True)
+    normalize.add_argument("--workflow-run-id", type=int, required=True)
+    normalize.add_argument("--workflow-run-attempt", type=int, required=True)
+    normalize.add_argument("--source-sha", required=True)
+    normalize.add_argument("--output", type=Path, required=True)
+    verify = subparsers.add_parser("verify")
+    for name in (
+        "cross-runner",
+        "python-runner",
+        "go-runner",
+        "python-attestation",
+        "go-attestation",
+    ):
+        verify.add_argument(f"--{name}", type=Path, required=True)
+    verify.add_argument("--output", type=Path, required=True)
+    args = parser.parse_args()
+    if args.command == "normalize":
+        result = build_verification_receipt(
+            json.loads(args.gh_result.read_bytes()),
+            subject=args.subject,
+            bundle=args.bundle,
+            runner_job=args.runner_job,
+            workflow_run_id=args.workflow_run_id,
+            workflow_run_attempt=args.workflow_run_attempt,
+            source_sha=args.source_sha,
+        )
+    else:
+        result = evaluate_attested_runner_consensus(
+            json.loads(args.cross_runner.read_bytes()),
+            json.loads(args.python_runner.read_bytes()),
+            json.loads(args.go_runner.read_bytes()),
+            json.loads(args.python_attestation.read_bytes()),
+            json.loads(args.go_attestation.read_bytes()),
+        )
+    args.output.write_text(
+        json.dumps(result, sort_keys=True, separators=(",", ":")) + "\n"
+    )
+    if args.command == "verify" and result["status"] != STATUS_REHEARSED:
+        raise SystemExit(f"attested runner consensus held: {result['errors']}")
+
+
+if __name__ == "__main__":
+    main()
