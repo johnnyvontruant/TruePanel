@@ -121,3 +121,26 @@ The strongest next step is a protected reusable verifier workflow administered
 outside the caller branch, followed by executing the exact receipt interface in
 separately administered organizations. Only then should reviewed people use
 independently held hardware-backed keys in a supervised staging-only ceremony.
+
+## Review boundary and reproduction
+
+This follow-up is intentionally stacked on draft PR #303, which is stacked on
+the earlier AEGIS chain rooted at frozen PR #78. It does not update, retarget,
+merge, close, or change metadata on any predecessor. Reviewers can reproduce
+the bounded evidence without a live NAS or a signing credential:
+
+```bash
+python -m truepanel.holodeck.aegis_attested_runner_consensus \
+  --output /tmp/aegis-attested-runner-consensus-checkride-v1.json
+diff -u docs/evidence/aegis-attested-runner-consensus-checkride-v1.json \
+  /tmp/aegis-attested-runner-consensus-checkride-v1.json
+pytest -q tests/test_aegis_attested_runner_consensus.py \
+  tests/test_aegis_cross_runner_quorum_consensus.py
+python -m truepanel.hangar validate --root .
+node --check truepanel/web/static/reliability-view.js
+```
+
+The two real Sigstore issuance and verification paths intentionally run only in
+hosted CI, where the short-lived GitHub Actions OIDC identity exists. Local
+HoloDeck covers the complete policy and recovery matrix deterministically but
+does not manufacture a certificate or claim to have contacted Fulcio or Rekor.
