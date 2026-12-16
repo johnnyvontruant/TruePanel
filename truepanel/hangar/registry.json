@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.13.1",
-  "updated_at": "2026-12-13",
+  "registry_version": "2026.12.15.1",
+  "updated_at": "2026-12-15",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1591,6 +1591,25 @@
       "revisit_conditions": ["a protected reusable verifier workflow is approved", "verifier roles can run in separately administered organizations", "hardware-backed custodian keys are commissioned", "real operator identities and supervised staging are approved", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Move receipt creation and signing into a protected reusable builder then execute the exact interfaces in separately administered organizations before any supervised hardware-backed staging ceremony.",
       "freshness": {"reviewed_at": "2026-12-14", "review_after": "2027-06-14"}
+    },
+    {
+      "id": "TP-EXP-0090", "title": "AEGIS reusable attestation builder boundary", "state": "COMPLETED",
+      "hypothesis": "A called workflow can own the full cross-runner receipt and signing path and verify its exact signer identity while failing closed against any claim that a same-repository pull-request-controlled workflow is already a trusted builder.",
+      "value": "Separates a reusable builder interface from its caller and makes protection immutability and independent administration machine-visible prerequisites instead of implied trust.",
+      "prior_art": ["GitHub reusable workflows", "GitHub OIDC job_workflow_ref and job_workflow_sha", "actions/attest v4.2.2", "GitHub CLI attestation policy", "SLSA build levels", "in-toto attestation", "Sigstore root-signing"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-reusable-attestation-builder", "pr": null, "commits": []},
+      "protocol": ["call one reusable workflow after public quorum and rotation artifacts exist", "produce Python/OpenSSL and Go-standard-library receipts on separate hosted operating systems", "grant OIDC and attestation writes only to the called builder interface and signing jobs", "attest exact compact receipt bytes with an immutable actions/attest commit", "verify exact reusable signer workflow repository source predicate issuer timestamp and hosted-runner policy", "normalize the boundary behind a TruePanel-owned adapter", "require external repository immutable reference protected maintenance and separate administration before trusted-builder isolation", "preserve deterministic HoloDeck and sanitized Black Box evidence", "correlate thirteen related signals into at most one incident", "deny deployment production trust runtime mutation and hardware authority"],
+      "fixtures": ["aegis-reusable-builder-boundary-checkride-v1", "tests/test_aegis_reusable_builder_boundary.py", ".github/workflows/aegis-attested-quorum-builder.yml", "truepanel/aegis/reusable_builder_boundary.py"],
+      "success_criteria": ["one exact reusable workflow signer boundary rehearses", "five predecessor signer workflow revision source or authority paths hold", "a fully protected external-builder model can be represented without promoting the current local workflow", "all eight Black Box frames are privacy sanitized", "the accepted matrix reaches 226/226", "thirteen signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "trusted-builder isolation separate administration deployments hardware actions and production trust remain zero"],
+      "abort_criteria": ["a local same-repository workflow is called protected", "a mutable branch or tag is treated as immutable", "an OIDC token is retained", "workflow-wide write authority is granted", "a signer-path match substitutes for source revision binding", "a readiness rehearsal is called SLSA trusted-builder isolation", "a runtime dependency is added", "automatic deployment or trust promotion occurs", "operational or hardware authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-reusable-builder-boundary-checkride-v1.json", "sha256": "4af902d88c92757c23000fb0908b6883a942cb07d6a06f7138130ff9baaba367"}, {"path": "docs/AEGIS_REUSABLE_ATTESTATION_BUILDER.md", "sha256": "e7b7876cca9708a383e4a1f813b8dc100ff0d9398932d3501a5ab79be4617369"}],
+      "outcome": {"conclusion": "One same-repository reusable builder boundary rehearses without trust promotion; five identity revision source predecessor or authority paths hold, thirteen signals correlate into one incident, and four protection and administration gaps remain explicit."},
+      "invalidated_assumptions": ["moving steps to a reusable workflow automatically creates a trusted builder", "a local workflow path is immutable", "a signer workflow name proves separate administration", "OIDC evidence must retain the bearer token", "a composite action provides a distinct workflow identity", "stronger provenance requires an appliance runtime dependency"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_reusable_builder_boundary --output /tmp/aegis-reusable-builder-boundary-checkride-v1.json", "pytest -q tests/test_aegis_reusable_builder_boundary.py tests/test_aegis_attested_runner_consensus.py tests/test_aegis_cross_runner_quorum_consensus.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["a separately administered builder repository exists", "the reusable workflow is called by immutable commit SHA", "workflow maintenance protection is reviewed", "job_workflow_ref and job_workflow_sha evidence can be verified without retaining tokens", "hardware-backed custodians and supervised staging are approved", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Move the reviewed workflow into a separately administered protected repository pin the call by exact commit SHA and verify job_workflow_ref plus job_workflow_sha before any supervised hardware-backed staging ceremony.",
+      "freshness": {"reviewed_at": "2026-12-15", "review_after": "2027-06-15"}
     }
   ]
 }

@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.13.1 · refreshed 2026-12-13 · 83 experiment(s)
+Registry version 2026.12.15.1 · refreshed 2026-12-15 · 84 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -667,3 +667,11 @@ One exact two-subject Sigstore consensus rehearses and twenty-one predecessor su
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Move receipt creation and signing into a protected reusable builder then execute the exact interfaces in separately administered organizations before any supervised hardware-backed staging ceremony.
 - Revisit when: a protected reusable verifier workflow is approved; verifier roles can run in separately administered organizations; hardware-backed custodian keys are commissioned; real operator identities and supervised staging are approved; physical commissioning or production deployment is proposed
+
+## TP-EXP-0090 · AEGIS reusable attestation builder boundary
+
+One same-repository reusable builder boundary rehearses without trust promotion; five identity revision source predecessor or authority paths hold, thirteen signals correlate into one incident, and four protection and administration gaps remain explicit.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Move the reviewed workflow into a separately administered protected repository pin the call by exact commit SHA and verify job_workflow_ref plus job_workflow_sha before any supervised hardware-backed staging ceremony.
+- Revisit when: a separately administered builder repository exists; the reusable workflow is called by immutable commit SHA; workflow maintenance protection is reviewed; job_workflow_ref and job_workflow_sha evidence can be verified without retaining tokens; hardware-backed custodians and supervised staging are approved; physical commissioning or production deployment is proposed
