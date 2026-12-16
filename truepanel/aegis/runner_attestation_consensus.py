@@ -18,7 +18,10 @@ STATUS_REHEARSED: Final = "ATTESTED_RUNNER_CONSENSUS_REHEARSED"
 STATUS_HOLD: Final = "ATTESTED_RUNNER_CONSENSUS_HOLD"
 PREDICATE_TYPE: Final = "https://slsa.dev/provenance/v1"
 OIDC_ISSUER: Final = "https://token.actions.githubusercontent.com"
-SIGNER_WORKFLOW: Final = "johnnyvontruant/TruePanel/.github/workflows/ci.yml"
+SIGNER_WORKFLOW: Final = (
+    "johnnyvontruant/TruePanel/.github/workflows/"
+    "aegis-attested-quorum-builder.yml"
+)
 REPOSITORY: Final = "johnnyvontruant/TruePanel"
 REPOSITORY_ID: Final = "1286437406"
 

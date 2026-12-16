@@ -115,7 +115,9 @@ def test_checkride_is_deterministic_correlated_and_preserves_cooling_proof():
 
 
 def test_ci_mobile_hangar_and_prior_art_contracts():
-    workflow = (ROOT / ".github/workflows/ci.yml").read_text()
+    workflow = (ROOT / ".github/workflows/ci.yml").read_text() + (
+        ROOT / ".github/workflows/aegis-attested-quorum-builder.yml"
+    ).read_text()
     ui = (ROOT / "truepanel/web/static/reliability-view.js").read_text()
     report = (ROOT / "docs/AEGIS_ATTESTED_RUNNER_CONSENSUS.md").read_text()
     registry = (ROOT / "truepanel/hangar/registry.json").read_text()
