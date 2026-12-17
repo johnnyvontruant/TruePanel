@@ -16,7 +16,7 @@ from truepanel.holodeck.aegis_reusable_builder_boundary import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECKRIDE = ROOT / "docs/evidence/aegis-reusable-builder-boundary-checkride-v1.json"
+CHECKRIDE = ROOT / "docs/evidence/aegis-cryptographic-workflow-claims-checkride-v1.json"
 
 
 def _evaluate(**changes):
@@ -40,6 +40,7 @@ def test_current_reusable_boundary_rehearses_without_claiming_trust():
     result = _evaluate()
     assert result["status"] == STATUS_REHEARSED
     assert result["reusable_workflow_identity_verified"] is True
+    assert result["cryptographic_workflow_claims_verified"] is True
     assert result["trusted_builder_isolation"] is False
     assert result["trust_promotion_ready"] is False
     assert result["production_trusted"] is False
@@ -96,8 +97,8 @@ def test_checkride_is_deterministic_and_preserves_cooling_proof():
     result = run_reusable_builder_boundary_checkride()
     assert result == json.loads(CHECKRIDE.read_bytes())
     measurements = result["measurements"]
-    assert measurements["scenario_count"] == 8
-    assert measurements["coverage_total"] == measurements["coverage_trusted"] == 226
+    assert measurements["scenario_count"] == 10
+    assert measurements["coverage_total"] == measurements["coverage_trusted"] == 234
     assert measurements["trusted_builder_isolation"] is False
     assert measurements["independent_alert_reduction_percent"] == 92
     assert measurements["lead_samples"] == 27
@@ -110,18 +111,23 @@ def test_ci_mobile_hangar_and_prior_art_contracts():
         ROOT / ".github/workflows/aegis-attested-quorum-builder.yml"
     ).read_text()
     ui = (ROOT / "truepanel/web/static/reliability-view.js").read_text()
-    report = (ROOT / "docs/AEGIS_REUSABLE_ATTESTATION_BUILDER.md").read_text()
+    report = (ROOT / "docs/AEGIS_CRYPTOGRAPHIC_WORKFLOW_CLAIMS.md").read_text()
     registry = (ROOT / "truepanel/hangar/registry.json").read_text()
     assert "uses: ./.github/workflows/aegis-attested-quorum-builder.yml" in caller
     assert "workflow_call:" in builder
     assert "id-token: write" in caller and "attestations: write" in caller
     assert "--signer-workflow" in builder and "aegis-attested-quorum-builder.yml" in builder
-    assert "Reusable Builder Boundary" in ui and "226 / 226 COVERED" in ui
+    assert '--signer-digest "$GITHUB_SHA"' in builder
+    assert "Reusable Builder Boundary" in ui and "234 / 234 COVERED" in ui
     assert "@media(max-width:760px)" in ui
-    assert "TP-EXP-0090" in registry
+    assert "TP-EXP-0091" in registry
     for term in (
         "reusable workflow",
         "job_workflow_ref",
+        "buildSignerDigest",
+        "sourceRepositoryIdentifier",
+        "GitHub CLI",
+        "sigstore-go",
         "SLSA",
         "MIT",
         "Apache-2.0",

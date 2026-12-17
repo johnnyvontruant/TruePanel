@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.15.1",
-  "updated_at": "2026-12-15",
+  "registry_version": "2026.12.16.1",
+  "updated_at": "2026-12-16",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1610,6 +1610,25 @@
       "revisit_conditions": ["a separately administered builder repository exists", "the reusable workflow is called by immutable commit SHA", "workflow maintenance protection is reviewed", "job_workflow_ref and job_workflow_sha evidence can be verified without retaining tokens", "hardware-backed custodians and supervised staging are approved", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Move the reviewed workflow into a separately administered protected repository pin the call by exact commit SHA and verify job_workflow_ref plus job_workflow_sha before any supervised hardware-backed staging ceremony.",
       "freshness": {"reviewed_at": "2026-12-15", "review_after": "2027-06-15"}
+    },
+    {
+      "id": "TP-EXP-0091", "title": "AEGIS cryptographic reusable-workflow claims", "state": "COMPLETED",
+      "hypothesis": "Verified Fulcio certificate claims can bind the reusable builder path source repository and exact workflow and source revisions without retaining OIDC tokens or treating caller-supplied metadata as cryptographic evidence.",
+      "value": "Closes the gap between accepting a signer path through GitHub CLI and preserving machine-checkable certificate evidence for the workflow revision repository identity source revision and hosted-runner environment.",
+      "prior_art": ["GitHub CLI attestation verifier", "sigstore-go Fulcio certificate summary", "Fulcio OIDC extensions", "GitHub artifact attestations", "GitHub reusable-workflow SLSA guidance", "in-toto attestation", "SLSA provenance", "OpenTelemetry", "OpenRCA", "Chaos Mesh", "LitmusChaos", "smartmontools", "Prometheus node_exporter"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-cryptographic-workflow-claims", "pr": null, "commits": []},
+      "protocol": ["pin GitHub CLI verification to the exact signer workflow digest and source digest", "consume only the verified certificate summary and verified timestamps for identity", "require signer URI and SAN equality", "require workflow digest source repository URI immutable repository identifier source digest and hosted-runner environment", "make both signed subjects agree on certificate workflow and source claims", "feed the certificate-derived workflow digest into the reusable-builder boundary", "preserve deterministic HoloDeck and sanitized Black Box evidence without OIDC tokens", "correlate thirteen related signals into at most one incident", "deny deployment production trust runtime mutation and hardware authority"],
+      "fixtures": ["aegis-cryptographic-runner-attestation-checkride-v1", "aegis-cryptographic-workflow-claims-checkride-v1", "tests/test_aegis_attested_runner_consensus.py", "tests/test_aegis_reusable_builder_boundary.py", "truepanel/aegis/runner_attestation_consensus.py"],
+      "success_criteria": ["two verified runner subjects expose one cryptographic workflow identity", "certificate signer URI SAN workflow digest repository identity source digest and runner-environment substitutions hold", "the accepted matrix reaches 234/234", "thirteen signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "OIDC token retention separate organizations cryptographic job identities trusted-builder isolation deployments hardware actions and production trust remain zero"],
+      "abort_criteria": ["caller-supplied workflow metadata substitutes for certificate claims", "statement predicate fields are treated as non-forgeable identity", "an OIDC token or private key is retained", "a self-hosted runner is accepted", "two attestations are called two operators or distinct job identities", "a same-repository workflow is called independently protected", "a runtime dependency is added", "automatic deployment or trust promotion occurs", "operational or hardware authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-cryptographic-runner-attestation-checkride-v1.json", "sha256": "47dce6495a800b97af47b0f55b4c14d1afb3c1524322cf9b4ab7db4fdbc4e10f"}, {"path": "docs/evidence/aegis-cryptographic-workflow-claims-checkride-v1.json", "sha256": "120e0785455cbb4c8d8984d3953bb4588ef8bc7f6b1d58e7241ecddbb26a5067"}, {"path": "docs/AEGIS_CRYPTOGRAPHIC_WORKFLOW_CLAIMS.md", "sha256": "5e44cb376f2fe328087af29c49895873101dbf6cc9cf3b099577a37e2b2a82d9"}],
+      "outcome": {"conclusion": "Verified certificate claims bind one reusable workflow URI and revision plus source repository identity revision and hosted execution; seven builder-boundary unsafe paths hold and four administration and protection gaps remain explicit."},
+      "invalidated_assumptions": ["successful signer-path policy automatically preserves the exact workflow revision", "caller environment variables are equivalent to certificate evidence", "the SLSA predicate is the strongest place to read workflow identity", "OIDC verification requires storing a bearer token", "two certificates prove distinct jobs or operators", "certificate identity proves separate administration", "stronger identity requires a new runtime dependency"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_attested_runner_consensus --output /tmp/aegis-cryptographic-runner-attestation-checkride-v1.json", "python -m truepanel.holodeck.aegis_reusable_builder_boundary --output /tmp/aegis-cryptographic-workflow-claims-checkride-v1.json", "pytest -q tests/test_aegis_attested_runner_consensus.py tests/test_aegis_reusable_builder_boundary.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["a separately administered protected builder repository exists", "the caller can pin an external workflow by full commit SHA", "GitHub CLI verification-result schema changes", "hardware-backed custodians and supervised staging are approved", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Move the reviewed workflow into a separately administered protected repository pin the call by full commit SHA and run the exact certificate-claim verifier before any supervised hardware-backed staging ceremony.",
+      "freshness": {"reviewed_at": "2026-12-16", "review_after": "2027-06-16"}
     }
   ]
 }

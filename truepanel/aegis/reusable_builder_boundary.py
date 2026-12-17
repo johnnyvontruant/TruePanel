@@ -47,8 +47,23 @@ def evaluate_reusable_builder_boundary(
         ),
         (signer_workflow == BUILDER_WORKFLOW, "SignerWorkflowMismatch"),
         (
+            attested_consensus.get("cryptographic_workflow_identity") is True,
+            "CryptographicWorkflowIdentityMissing",
+        ),
+        (
             builder_workflow_sha == expected_workflow_sha,
             "BuilderWorkflowDigestMismatch",
+        ),
+        (
+            builder_workflow_sha
+            == attested_consensus.get("certificate_build_signer_digest"),
+            "CertificateBuilderWorkflowDigestMismatch",
+        ),
+        (
+            attested_consensus.get("certificate_build_signer_uri", "").startswith(
+                f"https://github.com/{signer_workflow}@"
+            ),
+            "CertificateSignerWorkflowMismatch",
         ),
         (
             source_sha == attested_consensus.get("source_sha"),
@@ -84,6 +99,13 @@ def evaluate_reusable_builder_boundary(
         "builder_workflow_sha": builder_workflow_sha,
         "source_sha": source_sha,
         "reusable_workflow_identity_verified": not errors,
+        "cryptographic_workflow_claims_verified": not errors,
+        "certificate_build_signer_uri": attested_consensus.get(
+            "certificate_build_signer_uri"
+        ),
+        "certificate_build_signer_digest": attested_consensus.get(
+            "certificate_build_signer_digest"
+        ),
         "same_repository": same_repository,
         "immutable_reference": immutable_reference,
         "protected_workflow": protected_workflow,

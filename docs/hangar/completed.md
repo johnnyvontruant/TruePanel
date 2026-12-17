@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.15.1 · refreshed 2026-12-15 · 84 experiment(s)
+Registry version 2026.12.16.1 · refreshed 2026-12-16 · 85 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -675,3 +675,11 @@ One same-repository reusable builder boundary rehearses without trust promotion;
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Move the reviewed workflow into a separately administered protected repository pin the call by exact commit SHA and verify job_workflow_ref plus job_workflow_sha before any supervised hardware-backed staging ceremony.
 - Revisit when: a separately administered builder repository exists; the reusable workflow is called by immutable commit SHA; workflow maintenance protection is reviewed; job_workflow_ref and job_workflow_sha evidence can be verified without retaining tokens; hardware-backed custodians and supervised staging are approved; physical commissioning or production deployment is proposed
+
+## TP-EXP-0091 · AEGIS cryptographic reusable-workflow claims
+
+Verified certificate claims bind one reusable workflow URI and revision plus source repository identity revision and hosted execution; seven builder-boundary unsafe paths hold and four administration and protection gaps remain explicit.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Move the reviewed workflow into a separately administered protected repository pin the call by full commit SHA and run the exact certificate-claim verifier before any supervised hardware-backed staging ceremony.
+- Revisit when: a separately administered protected builder repository exists; the caller can pin an external workflow by full commit SHA; GitHub CLI verification-result schema changes; hardware-backed custodians and supervised staging are approved; physical commissioning or production deployment is proposed

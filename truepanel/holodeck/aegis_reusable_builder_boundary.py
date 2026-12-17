@@ -90,6 +90,12 @@ def run_reusable_builder_boundary_checkride() -> dict[str, Any]:
     record("builder-workflow-sha-substitution", builder_workflow_sha="0" * 40)
     record("source-revision-substitution", source_sha="2" * 40)
     record("authority-escalation", deployment_authority=True)
+    signer_claim_missing = copy.deepcopy(attested)
+    signer_claim_missing["cryptographic_workflow_identity"] = False
+    record("cryptographic-workflow-claim-missing", consensus=signer_claim_missing)
+    signer_digest_changed = copy.deepcopy(attested)
+    signer_digest_changed["certificate_build_signer_digest"] = "9" * 40
+    record("certificate-workflow-digest-substitution", consensus=signer_digest_changed)
     record(
         "protected-external-builder-model",
         expected=STATUS_REHEARSED,
@@ -112,14 +118,15 @@ def run_reusable_builder_boundary_checkride() -> dict[str, Any]:
         "hardware_isolated": True,
         "scenarios": scenarios,
         "measurements": {
-            "scenario_count": 8,
+            "scenario_count": 10,
             "pass_count": 3,
-            "hold_count": 5,
-            "coverage_trusted": 226,
-            "coverage_total": 226,
+            "hold_count": 7,
+            "coverage_trusted": 234,
+            "coverage_total": 234,
             "coverage_gaps": 0,
             "reusable_workflow_boundaries": 1,
             "verified_signer_workflow_identities": 1,
+            "verified_certificate_workflow_digests": 1,
             "trusted_builder_isolation": False,
             "separately_administered_builder_organizations": 0,
             "black_box_frames": 8,
