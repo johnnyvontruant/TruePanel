@@ -18,7 +18,7 @@ from truepanel.holodeck.aegis_attested_runner_consensus import (
 )
 
 ROOT = Path(__file__).resolve().parents[1]
-CHECKRIDE = ROOT / "docs/evidence/aegis-attested-runner-consensus-checkride-v1.json"
+CHECKRIDE = ROOT / "docs/evidence/aegis-cryptographic-runner-attestation-checkride-v1.json"
 
 
 def test_two_exact_attested_receipts_rehearse_without_inflating_independence():
@@ -71,6 +71,19 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
                     "predicateType": "https://slsa.dev/provenance/v1",
                     "subject": [{"name": subject.name, "digest": {"sha256": digest}}],
                 },
+                "signature": {
+                    "certificate": {
+                        "issuer": "https://token.actions.githubusercontent.com",
+                        "subjectAlternativeName": "https://github.com/johnnyvontruant/TruePanel/.github/workflows/aegis-attested-quorum-builder.yml@refs/heads/main",
+                        "buildSignerURI": "https://github.com/johnnyvontruant/TruePanel/.github/workflows/aegis-attested-quorum-builder.yml@refs/heads/main",
+                        "buildSignerDigest": "1" * 40,
+                        "sourceRepositoryURI": "https://github.com/johnnyvontruant/TruePanel",
+                        "sourceRepositoryIdentifier": "1286437406",
+                        "sourceRepositoryDigest": "1" * 40,
+                        "sourceRepositoryRef": "refs/heads/main",
+                        "runnerEnvironment": "github-hosted",
+                    }
+                },
                 "verifiedTimestamps": [{"type": "transparency-log"}],
             }
         }
@@ -85,11 +98,27 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
         source_sha="1" * 40,
     )
     assert receipt["subject_sha256"] == digest
+    assert receipt["certificate_build_signer_digest"] == "1" * 40
+    assert receipt["cryptographic_workflow_identity"] is True
     bad = copy.deepcopy(verified)
     bad[0]["verificationResult"]["verifiedTimestamps"] = []
     with pytest.raises(ValueError, match="transparency"):
         build_verification_receipt(
             bad,
+            subject=subject,
+            bundle=bundle,
+            runner_job="policy-root-quorum-python-runner",
+            workflow_run_id=1,
+            workflow_run_attempt=1,
+            source_sha="1" * 40,
+        )
+    substituted_signer = copy.deepcopy(verified)
+    substituted_signer[0]["verificationResult"]["signature"]["certificate"][
+        "buildSignerDigest"
+    ] = "2" * 40
+    with pytest.raises(ValueError, match="signer digest"):
+        build_verification_receipt(
+            substituted_signer,
             subject=subject,
             bundle=bundle,
             runner_job="policy-root-quorum-python-runner",
@@ -103,10 +132,10 @@ def test_checkride_is_deterministic_correlated_and_preserves_cooling_proof():
     result = run_attested_runner_consensus_checkride()
     assert result == json.loads(CHECKRIDE.read_bytes())
     measurements = result["measurements"]
-    assert measurements["scenario_count"] == 22
+    assert measurements["scenario_count"] == 28
     assert measurements["pass_count"] == 1
-    assert measurements["hold_count"] == 21
-    assert measurements["coverage_total"] == measurements["coverage_trusted"] == 218
+    assert measurements["hold_count"] == 27
+    assert measurements["coverage_total"] == measurements["coverage_trusted"] == 224
     assert measurements["artifact_attestations"] == 2
     assert measurements["separately_operated_verifier_organizations"] == 0
     assert measurements["independent_alert_reduction_percent"] == 92
@@ -131,7 +160,7 @@ def test_ci_mobile_hangar_and_prior_art_contracts():
         "aegis-go-runner-attestation-v1.json",
     ):
         assert term in workflow
-    assert "Attested Runner Consensus" in ui and "218 / 218 COVERED" in ui
+    assert "Attested Runner Consensus" in ui and "224 / 224 COVERED" in ui
     assert "0 SEPARATE ORGS" in ui and "0 CRYPTO JOB IDS" in ui
     assert "@media(max-width:760px)" in ui
     assert "TP-EXP-0089" in registry

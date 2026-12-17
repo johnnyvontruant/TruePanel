@@ -24,6 +24,9 @@ SIGNER_WORKFLOW: Final = (
 )
 REPOSITORY: Final = "johnnyvontruant/TruePanel"
 REPOSITORY_ID: Final = "1286437406"
+REPOSITORY_URI: Final = f"https://github.com/{REPOSITORY}"
+SIGNER_WORKFLOW_URI: Final = f"https://github.com/{SIGNER_WORKFLOW}"
+HOSTED_RUNNER: Final = "github-hosted"
 
 
 def canonical_file_digest(value: dict[str, Any]) -> str:
@@ -78,6 +81,43 @@ def build_verification_receipt(
     if workflow_run_id <= 0 or workflow_run_attempt <= 0:
         raise ValueError("workflow identity must be positive")
 
+    certificate = matches[0].get("signature", {}).get("certificate", {})
+    build_signer_uri = certificate.get("buildSignerURI", "")
+    certificate_checks = (
+        (certificate.get("issuer") == OIDC_ISSUER, "certificate issuer mismatch"),
+        (
+            build_signer_uri.startswith(f"{SIGNER_WORKFLOW_URI}@"),
+            "certificate signer workflow mismatch",
+        ),
+        (
+            certificate.get("subjectAlternativeName") == build_signer_uri,
+            "certificate subject identity mismatch",
+        ),
+        (
+            certificate.get("buildSignerDigest") == source_sha,
+            "certificate signer digest mismatch",
+        ),
+        (
+            certificate.get("sourceRepositoryURI") == REPOSITORY_URI,
+            "certificate source repository mismatch",
+        ),
+        (
+            certificate.get("sourceRepositoryIdentifier") == REPOSITORY_ID,
+            "certificate repository identity mismatch",
+        ),
+        (
+            certificate.get("sourceRepositoryDigest") == source_sha,
+            "certificate source digest mismatch",
+        ),
+        (
+            certificate.get("runnerEnvironment") == HOSTED_RUNNER,
+            "certificate runner environment mismatch",
+        ),
+    )
+    for passed, error in certificate_checks:
+        if not passed:
+            raise ValueError(error)
+
     return {
         "schema": SCHEMA,
         "status": STATUS_VERIFIED,
@@ -93,10 +133,25 @@ def build_verification_receipt(
         "workflow_run_attempt": workflow_run_attempt,
         "predicate_type": PREDICATE_TYPE,
         "certificate_oidc_issuer": OIDC_ISSUER,
+        "certificate_subject_alternative_name": build_signer_uri,
+        "certificate_build_signer_uri": build_signer_uri,
+        "certificate_build_signer_digest": certificate["buildSignerDigest"],
+        "certificate_source_repository_uri": certificate["sourceRepositoryURI"],
+        "certificate_source_repository_identifier": certificate[
+            "sourceRepositoryIdentifier"
+        ],
+        "certificate_source_repository_digest": certificate[
+            "sourceRepositoryDigest"
+        ],
+        "certificate_source_repository_ref": certificate.get(
+            "sourceRepositoryRef", ""
+        ),
+        "certificate_runner_environment": certificate["runnerEnvironment"],
         "verified_transparency_timestamps": timestamp_count,
         "strict_gh_policy_enforced": True,
         "github_hosted_runner_required": True,
         "separately_operated": False,
+        "cryptographic_workflow_identity": True,
         "cryptographic_job_identity": False,
         "production_trusted": False,
         "deployment_authority": False,
@@ -163,6 +218,45 @@ def evaluate_attested_runner_consensus(
                 "OIDCIssuerMismatch",
             ),
             (
+                attestation.get("certificate_build_signer_uri", "").startswith(
+                    f"{SIGNER_WORKFLOW_URI}@"
+                ),
+                "CertificateSignerWorkflowMismatch",
+            ),
+            (
+                attestation.get("certificate_subject_alternative_name")
+                == attestation.get("certificate_build_signer_uri"),
+                "CertificateSubjectIdentityMismatch",
+            ),
+            (
+                attestation.get("certificate_build_signer_digest")
+                == cross_runner.get("source_sha"),
+                "CertificateSignerDigestMismatch",
+            ),
+            (
+                attestation.get("certificate_source_repository_uri")
+                == REPOSITORY_URI,
+                "CertificateSourceRepositoryMismatch",
+            ),
+            (
+                attestation.get("certificate_source_repository_identifier")
+                == REPOSITORY_ID,
+                "CertificateRepositoryIdentityMismatch",
+            ),
+            (
+                attestation.get("certificate_source_repository_digest")
+                == cross_runner.get("source_sha"),
+                "CertificateSourceDigestMismatch",
+            ),
+            (
+                attestation.get("certificate_runner_environment") == HOSTED_RUNNER,
+                "CertificateRunnerEnvironmentMismatch",
+            ),
+            (
+                attestation.get("cryptographic_workflow_identity") is True,
+                "WorkflowIdentityClaimMissing",
+            ),
+            (
                 attestation.get("verified_transparency_timestamps", 0) >= 1,
                 "TransparencyTimestampMissing",
             ),
@@ -194,6 +288,13 @@ def evaluate_attested_runner_consensus(
 
     if python_attestation.get("bundle_sha256") == go_attestation.get("bundle_sha256"):
         errors.append("AttestationBundleNotDistinct")
+    for field, error in (
+        ("certificate_build_signer_uri", "SignerURIConsensusMismatch"),
+        ("certificate_build_signer_digest", "SignerDigestConsensusMismatch"),
+        ("certificate_source_repository_digest", "SourceDigestConsensusMismatch"),
+    ):
+        if python_attestation.get(field) != go_attestation.get(field):
+            errors.append(error)
 
     errors = sorted(set(errors))
     return {
@@ -216,6 +317,13 @@ def evaluate_attested_runner_consensus(
         "separately_operated_verifier_organizations": 0,
         "cryptographically_distinct_job_identities": 0,
         "trusted_builder_isolation": False,
+        "cryptographic_workflow_identity": not errors,
+        "certificate_build_signer_uri": python_attestation.get(
+            "certificate_build_signer_uri"
+        ),
+        "certificate_build_signer_digest": python_attestation.get(
+            "certificate_build_signer_digest"
+        ),
         "errors": errors,
         "production_trusted": False,
         "deployment_authority": False,

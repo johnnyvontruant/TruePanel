@@ -9,12 +9,15 @@ from pathlib import Path
 from typing import Any
 
 from truepanel.aegis.runner_attestation_consensus import (
+    HOSTED_RUNNER,
     OIDC_ISSUER,
     PREDICATE_TYPE,
     REPOSITORY,
     REPOSITORY_ID,
+    REPOSITORY_URI,
     SCHEMA,
     SIGNER_WORKFLOW,
+    SIGNER_WORKFLOW_URI,
     STATUS_HOLD,
     STATUS_REHEARSED,
     STATUS_VERIFIED,
@@ -56,10 +59,23 @@ def _evidence() -> tuple[
             "workflow_run_attempt": cross["workflow_run_attempt"],
             "predicate_type": PREDICATE_TYPE,
             "certificate_oidc_issuer": OIDC_ISSUER,
+            "certificate_subject_alternative_name": (
+                f"{SIGNER_WORKFLOW_URI}@refs/heads/main"
+            ),
+            "certificate_build_signer_uri": (
+                f"{SIGNER_WORKFLOW_URI}@refs/heads/main"
+            ),
+            "certificate_build_signer_digest": cross["source_sha"],
+            "certificate_source_repository_uri": REPOSITORY_URI,
+            "certificate_source_repository_identifier": REPOSITORY_ID,
+            "certificate_source_repository_digest": cross["source_sha"],
+            "certificate_source_repository_ref": "refs/heads/main",
+            "certificate_runner_environment": HOSTED_RUNNER,
             "verified_transparency_timestamps": 1,
             "strict_gh_policy_enforced": True,
             "github_hosted_runner_required": True,
             "separately_operated": False,
+            "cryptographic_workflow_identity": True,
             "cryptographic_job_identity": False,
             "production_trusted": False,
             "deployment_authority": False,
@@ -146,6 +162,42 @@ def run_attested_runner_consensus_checkride() -> dict[str, Any]:
         ("job-identity-claim-unsupported", "go", "cryptographic_job_identity", True),
         ("authority-escalation", "go", "deployment_authority", True),
         ("attestation-bundle-reused", "go", "bundle_sha256", base[3]["bundle_sha256"]),
+        (
+            "certificate-signer-uri-substitution",
+            "go",
+            "certificate_build_signer_uri",
+            "https://github.com/other/repo/.github/workflows/build.yml@refs/heads/main",
+        ),
+        (
+            "certificate-subject-identity-substitution",
+            "go",
+            "certificate_subject_alternative_name",
+            "https://github.com/other/repo/.github/workflows/build.yml@refs/heads/main",
+        ),
+        (
+            "certificate-signer-digest-substitution",
+            "go",
+            "certificate_build_signer_digest",
+            "4" * 40,
+        ),
+        (
+            "certificate-source-digest-substitution",
+            "go",
+            "certificate_source_repository_digest",
+            "5" * 40,
+        ),
+        (
+            "certificate-repository-identity-substitution",
+            "go",
+            "certificate_source_repository_identifier",
+            "999",
+        ),
+        (
+            "certificate-runner-environment-substitution",
+            "go",
+            "certificate_runner_environment",
+            "self-hosted",
+        ),
     ]
     for name, target, field, value in mutations:
         python_attestation = copy.deepcopy(base[3])
@@ -164,11 +216,11 @@ def run_attested_runner_consensus_checkride() -> dict[str, Any]:
         "hardware_isolated": True,
         "scenarios": scenarios,
         "measurements": {
-            "scenario_count": 22,
+            "scenario_count": 28,
             "pass_count": 1,
-            "hold_count": 21,
-            "coverage_trusted": 218,
-            "coverage_total": 218,
+            "hold_count": 27,
+            "coverage_trusted": 224,
+            "coverage_total": 224,
             "coverage_gaps": 0,
             "artifact_attestations": 2,
             "verified_transparency_timestamps": 2,
@@ -176,6 +228,7 @@ def run_attested_runner_consensus_checkride() -> dict[str, Any]:
             "distinct_runner_operating_systems": 2,
             "separately_operated_verifier_organizations": 0,
             "cryptographically_distinct_job_identities": 0,
+            "cryptographically_verified_workflow_identities": 1,
             "trusted_builder_isolation": False,
             "black_box_frames": 22,
             "peak_related_signals_per_incident": 12,
