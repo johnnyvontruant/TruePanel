@@ -51,6 +51,10 @@ def evaluate_reusable_builder_boundary(
             "CryptographicWorkflowIdentityMissing",
         ),
         (
+            attested_consensus.get("cryptographic_invocation_identity") is True,
+            "CryptographicInvocationIdentityMissing",
+        ),
+        (
             builder_workflow_sha == expected_workflow_sha,
             "BuilderWorkflowDigestMismatch",
         ),
@@ -100,11 +104,24 @@ def evaluate_reusable_builder_boundary(
         "source_sha": source_sha,
         "reusable_workflow_identity_verified": not errors,
         "cryptographic_workflow_claims_verified": not errors,
+        "cryptographic_invocation_claims_verified": not errors,
         "certificate_build_signer_uri": attested_consensus.get(
             "certificate_build_signer_uri"
         ),
         "certificate_build_signer_digest": attested_consensus.get(
             "certificate_build_signer_digest"
+        ),
+        "certificate_build_config_uri": attested_consensus.get(
+            "certificate_build_config_uri"
+        ),
+        "certificate_build_config_digest": attested_consensus.get(
+            "certificate_build_config_digest"
+        ),
+        "certificate_build_trigger": attested_consensus.get(
+            "certificate_build_trigger"
+        ),
+        "certificate_run_invocation_uri": attested_consensus.get(
+            "certificate_run_invocation_uri"
         ),
         "same_repository": same_repository,
         "immutable_reference": immutable_reference,

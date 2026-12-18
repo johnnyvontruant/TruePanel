@@ -81,6 +81,10 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
                         "sourceRepositoryIdentifier": "1286437406",
                         "sourceRepositoryDigest": "1" * 40,
                         "sourceRepositoryRef": "refs/heads/main",
+                        "buildConfigURI": "https://github.com/johnnyvontruant/TruePanel/.github/workflows/ci.yml@refs/heads/main",
+                        "buildConfigDigest": "1" * 40,
+                        "buildTrigger": "push",
+                        "runInvocationURI": "https://github.com/johnnyvontruant/TruePanel/actions/runs/1/attempts/1",
                         "runnerEnvironment": "github-hosted",
                     }
                 },
@@ -96,10 +100,12 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
         workflow_run_id=1,
         workflow_run_attempt=1,
         source_sha="1" * 40,
+        workflow_trigger="push",
     )
     assert receipt["subject_sha256"] == digest
     assert receipt["certificate_build_signer_digest"] == "1" * 40
     assert receipt["cryptographic_workflow_identity"] is True
+    assert receipt["cryptographic_invocation_identity"] is True
     bad = copy.deepcopy(verified)
     bad[0]["verificationResult"]["verifiedTimestamps"] = []
     with pytest.raises(ValueError, match="transparency"):
@@ -111,6 +117,7 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
             workflow_run_id=1,
             workflow_run_attempt=1,
             source_sha="1" * 40,
+            workflow_trigger="push",
         )
     substituted_signer = copy.deepcopy(verified)
     substituted_signer[0]["verificationResult"]["signature"]["certificate"][
@@ -125,6 +132,7 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
             workflow_run_id=1,
             workflow_run_attempt=1,
             source_sha="1" * 40,
+            workflow_trigger="push",
         )
 
 

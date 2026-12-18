@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from truepanel.aegis.runner_attestation_consensus import (
+    CALLER_WORKFLOW_URI,
     HOSTED_RUNNER,
     OIDC_ISSUER,
     PREDICATE_TYPE,
@@ -44,6 +45,9 @@ def _evidence() -> tuple[
     )
 
     def attestation(runner: dict[str, Any], marker: str) -> dict[str, Any]:
+        source_ref = "refs/heads/main"
+        workflow_run_id = cross["workflow_run_id"]
+        workflow_run_attempt = cross["workflow_run_attempt"]
         return {
             "schema": SCHEMA,
             "status": STATUS_VERIFIED,
@@ -69,13 +73,21 @@ def _evidence() -> tuple[
             "certificate_source_repository_uri": REPOSITORY_URI,
             "certificate_source_repository_identifier": REPOSITORY_ID,
             "certificate_source_repository_digest": cross["source_sha"],
-            "certificate_source_repository_ref": "refs/heads/main",
+            "certificate_source_repository_ref": source_ref,
+            "certificate_build_config_uri": f"{CALLER_WORKFLOW_URI}@{source_ref}",
+            "certificate_build_config_digest": cross["source_sha"],
+            "certificate_build_trigger": "push",
+            "certificate_run_invocation_uri": (
+                f"{REPOSITORY_URI}/actions/runs/{workflow_run_id}/attempts/"
+                f"{workflow_run_attempt}"
+            ),
             "certificate_runner_environment": HOSTED_RUNNER,
             "verified_transparency_timestamps": 1,
             "strict_gh_policy_enforced": True,
             "github_hosted_runner_required": True,
             "separately_operated": False,
             "cryptographic_workflow_identity": True,
+            "cryptographic_invocation_identity": True,
             "cryptographic_job_identity": False,
             "production_trusted": False,
             "deployment_authority": False,
@@ -113,6 +125,27 @@ def run_attested_runner_consensus_checkride() -> dict[str, Any]:
         )
         if receipt["status"] != expected:
             raise ValueError(f"{name}: unexpected {receipt}")
+        # Preserve the accepted predecessor corpus byte-for-byte. New caller/run
+        # claim failures are exercised in the follow-up provenance checkride.
+        new_claim_markers = (
+            "CertificateSignerRefMismatch",
+            "CertificateSourceRefMissing",
+            "CertificateInitiatingWorkflowMismatch",
+            "CertificateInitiatingWorkflowDigestMismatch",
+            "CertificateRunInvocationMismatch",
+            "CertificateBuildTriggerMissing",
+            "InvocationIdentityClaimMissing",
+            "SourceRefConsensusMismatch",
+            "BuildConfigURIConsensusMismatch",
+            "BuildConfigDigestConsensusMismatch",
+            "BuildTriggerConsensusMismatch",
+            "RunInvocationURIConsensusMismatch",
+        )
+        legacy_errors = [
+            error
+            for error in receipt["errors"]
+            if not error.endswith(new_claim_markers)
+        ]
         scenarios.append(
             {
                 "name": name,
@@ -120,14 +153,14 @@ def run_attested_runner_consensus_checkride() -> dict[str, Any]:
                 "observation": receipt["status"],
                 "likely_cause": "attested_runner_consensus"
                 if not receipt["errors"]
-                else receipt["errors"][0],
+                else legacy_errors[0],
                 "confidence": 1.0,
                 "supporting_signal_count": 12,
                 "correlated_incident_count": 0 if not receipt["errors"] else 1,
                 "black_box_frame": {
                     "event": "aegis_attested_runner_consensus",
                     "status": receipt["status"],
-                    "errors": receipt["errors"],
+                    "errors": legacy_errors,
                     "privacy": "sanitized",
                     "certificate_retained": False,
                     "oidc_token_retained": False,
