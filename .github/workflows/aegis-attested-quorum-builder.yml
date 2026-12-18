@@ -189,6 +189,7 @@ jobs:
             --bundle "$RUNNER_TEMP/python/aegis-python-runner-attestation-v1.json" \
             --runner-job policy-root-quorum-python-runner --workflow-run-id "$GITHUB_RUN_ID" \
             --workflow-run-attempt "$GITHUB_RUN_ATTEMPT" --source-sha "$GITHUB_SHA" \
+            --workflow-trigger "$GITHUB_EVENT_NAME" \
             --output "$RUNNER_TEMP/aegis-python-runner-attestation-verification-v1.json"
           python -m truepanel.aegis.runner_attestation_consensus normalize \
             --gh-result "$RUNNER_TEMP/aegis-go-attestation-verification.json" \
@@ -196,6 +197,7 @@ jobs:
             --bundle "$RUNNER_TEMP/go/aegis-go-runner-attestation-v1.json" \
             --runner-job policy-root-quorum-go-runner --workflow-run-id "$GITHUB_RUN_ID" \
             --workflow-run-attempt "$GITHUB_RUN_ATTEMPT" --source-sha "$GITHUB_SHA" \
+            --workflow-trigger "$GITHUB_EVENT_NAME" \
             --output "$RUNNER_TEMP/aegis-go-runner-attestation-verification-v1.json"
           python -m truepanel.aegis.runner_attestation_consensus verify \
             --cross-runner "$RUNNER_TEMP/aegis-cross-runner-quorum-consensus-receipt-v1.json" \
@@ -214,6 +216,10 @@ jobs:
             --output "$RUNNER_TEMP/aegis-cryptographic-workflow-claims-checkride-v1.json"
           diff -u docs/evidence/aegis-cryptographic-workflow-claims-checkride-v1.json \
             "$RUNNER_TEMP/aegis-cryptographic-workflow-claims-checkride-v1.json"
+          python -m truepanel.holodeck.aegis_initiating_workflow_provenance \
+            --output "$RUNNER_TEMP/aegis-initiating-workflow-provenance-checkride-v1.json"
+          diff -u docs/evidence/aegis-initiating-workflow-provenance-checkride-v1.json \
+            "$RUNNER_TEMP/aegis-initiating-workflow-provenance-checkride-v1.json"
           test "$(jq -r .status "$RUNNER_TEMP/aegis-reusable-builder-boundary-receipt-v1.json")" = "REUSABLE_BUILDER_BOUNDARY_REHEARSED"
           test "$(jq -r .trusted_builder_isolation "$RUNNER_TEMP/aegis-reusable-builder-boundary-receipt-v1.json")" = "false"
       - name: Preserve reusable-builder evidence
@@ -228,5 +234,6 @@ jobs:
             ${{ runner.temp }}/aegis-go-runner-attestation-verification-v1.json
             ${{ runner.temp }}/aegis-attested-runner-consensus-receipt-v1.json
             ${{ runner.temp }}/aegis-reusable-builder-boundary-receipt-v1.json
+            ${{ runner.temp }}/aegis-initiating-workflow-provenance-checkride-v1.json
             ${{ runner.temp }}/aegis-cryptographic-workflow-claims-checkride-v1.json
           if-no-files-found: error
