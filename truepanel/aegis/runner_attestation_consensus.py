@@ -25,6 +25,9 @@ SIGNER_WORKFLOW: Final = (
 REPOSITORY: Final = "johnnyvontruant/TruePanel"
 REPOSITORY_ID: Final = "1286437406"
 REPOSITORY_URI: Final = f"https://github.com/{REPOSITORY}"
+REPOSITORY_OWNER_URI: Final = "https://github.com/johnnyvontruant"
+REPOSITORY_OWNER_ID: Final = "50461284"
+REPOSITORY_VISIBILITY: Final = "public"
 SIGNER_WORKFLOW_URI: Final = f"https://github.com/{SIGNER_WORKFLOW}"
 CALLER_WORKFLOW: Final = "johnnyvontruant/TruePanel/.github/workflows/ci.yml"
 CALLER_WORKFLOW_URI: Final = f"https://github.com/{CALLER_WORKFLOW}"
@@ -116,6 +119,20 @@ def build_verification_receipt(
             "certificate repository identity mismatch",
         ),
         (
+            certificate.get("sourceRepositoryOwnerURI") == REPOSITORY_OWNER_URI,
+            "certificate repository owner mismatch",
+        ),
+        (
+            certificate.get("sourceRepositoryOwnerIdentifier")
+            == REPOSITORY_OWNER_ID,
+            "certificate repository owner identity mismatch",
+        ),
+        (
+            certificate.get("sourceRepositoryVisibilityAtSigning")
+            == REPOSITORY_VISIBILITY,
+            "certificate repository visibility mismatch",
+        ),
+        (
             certificate.get("sourceRepositoryDigest") == source_sha,
             "certificate source digest mismatch",
         ),
@@ -171,6 +188,15 @@ def build_verification_receipt(
         "certificate_source_repository_identifier": certificate[
             "sourceRepositoryIdentifier"
         ],
+        "certificate_source_repository_owner_uri": certificate[
+            "sourceRepositoryOwnerURI"
+        ],
+        "certificate_source_repository_owner_identifier": certificate[
+            "sourceRepositoryOwnerIdentifier"
+        ],
+        "certificate_source_repository_visibility_at_signing": certificate[
+            "sourceRepositoryVisibilityAtSigning"
+        ],
         "certificate_source_repository_digest": certificate[
             "sourceRepositoryDigest"
         ],
@@ -188,6 +214,8 @@ def build_verification_receipt(
         "separately_operated": False,
         "cryptographic_workflow_identity": True,
         "cryptographic_invocation_identity": True,
+        "cryptographic_repository_authority_context": True,
+        "public_repository_at_signing": True,
         "cryptographic_job_identity": False,
         "production_trusted": False,
         "deployment_authority": False,
@@ -280,6 +308,23 @@ def evaluate_attested_runner_consensus(
                 "CertificateRepositoryIdentityMismatch",
             ),
             (
+                attestation.get("certificate_source_repository_owner_uri")
+                == REPOSITORY_OWNER_URI,
+                "CertificateRepositoryOwnerMismatch",
+            ),
+            (
+                attestation.get("certificate_source_repository_owner_identifier")
+                == REPOSITORY_OWNER_ID,
+                "CertificateRepositoryOwnerIdentityMismatch",
+            ),
+            (
+                attestation.get(
+                    "certificate_source_repository_visibility_at_signing"
+                )
+                == REPOSITORY_VISIBILITY,
+                "CertificateRepositoryVisibilityMismatch",
+            ),
+            (
                 attestation.get("certificate_source_repository_digest")
                 == cross_runner.get("source_sha"),
                 "CertificateSourceDigestMismatch",
@@ -331,6 +376,15 @@ def evaluate_attested_runner_consensus(
                 "InvocationIdentityClaimMissing",
             ),
             (
+                attestation.get("cryptographic_repository_authority_context")
+                is True,
+                "RepositoryAuthorityContextClaimMissing",
+            ),
+            (
+                attestation.get("public_repository_at_signing") is True,
+                "PublicRepositoryClaimMissing",
+            ),
+            (
                 attestation.get("cryptographic_workflow_identity") is True,
                 "WorkflowIdentityClaimMissing",
             ),
@@ -371,6 +425,18 @@ def evaluate_attested_runner_consensus(
         ("certificate_build_signer_digest", "SignerDigestConsensusMismatch"),
         ("certificate_source_repository_digest", "SourceDigestConsensusMismatch"),
         ("certificate_source_repository_ref", "SourceRefConsensusMismatch"),
+        (
+            "certificate_source_repository_owner_uri",
+            "RepositoryOwnerURIConsensusMismatch",
+        ),
+        (
+            "certificate_source_repository_owner_identifier",
+            "RepositoryOwnerIdentifierConsensusMismatch",
+        ),
+        (
+            "certificate_source_repository_visibility_at_signing",
+            "RepositoryVisibilityConsensusMismatch",
+        ),
         ("certificate_build_config_uri", "BuildConfigURIConsensusMismatch"),
         ("certificate_build_config_digest", "BuildConfigDigestConsensusMismatch"),
         ("certificate_build_trigger", "BuildTriggerConsensusMismatch"),
@@ -402,6 +468,7 @@ def evaluate_attested_runner_consensus(
         "trusted_builder_isolation": False,
         "cryptographic_workflow_identity": not errors,
         "cryptographic_invocation_identity": not errors,
+        "cryptographic_repository_authority_context": not errors,
         "certificate_build_signer_uri": python_attestation.get(
             "certificate_build_signer_uri"
         ),
@@ -422,6 +489,17 @@ def evaluate_attested_runner_consensus(
         ),
         "certificate_source_repository_ref": python_attestation.get(
             "certificate_source_repository_ref"
+        ),
+        "certificate_source_repository_owner_uri": python_attestation.get(
+            "certificate_source_repository_owner_uri"
+        ),
+        "certificate_source_repository_owner_identifier": python_attestation.get(
+            "certificate_source_repository_owner_identifier"
+        ),
+        "certificate_source_repository_visibility_at_signing": (
+            python_attestation.get(
+                "certificate_source_repository_visibility_at_signing"
+            )
         ),
         "errors": errors,
         "production_trusted": False,

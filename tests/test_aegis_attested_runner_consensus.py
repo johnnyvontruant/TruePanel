@@ -79,6 +79,11 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
                         "buildSignerDigest": "1" * 40,
                         "sourceRepositoryURI": "https://github.com/johnnyvontruant/TruePanel",
                         "sourceRepositoryIdentifier": "1286437406",
+                        "sourceRepositoryOwnerURI": (
+                            "https://github.com/johnnyvontruant"
+                        ),
+                        "sourceRepositoryOwnerIdentifier": "50461284",
+                        "sourceRepositoryVisibilityAtSigning": "public",
                         "sourceRepositoryDigest": "1" * 40,
                         "sourceRepositoryRef": "refs/heads/main",
                         "buildConfigURI": "https://github.com/johnnyvontruant/TruePanel/.github/workflows/ci.yml@refs/heads/main",

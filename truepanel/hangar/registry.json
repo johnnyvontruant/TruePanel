@@ -1,7 +1,7 @@
 {
   "schema_version": 1,
-  "registry_version": "2026.12.16.1",
-  "updated_at": "2026-12-16",
+  "registry_version": "2026.12.18.1",
+  "updated_at": "2026-12-18",
   "states": ["FUTURE", "IN_PROGRESS", "COMPLETED", "FAILED"],
   "experiments": [
     {
@@ -1648,6 +1648,25 @@
       "revisit_conditions": ["a separately administered protected builder repository exists", "the caller pins an external workflow by full commit SHA", "GitHub CLI verification-result schema changes", "hardware-backed custodians and supervised staging are approved", "physical commissioning or production deployment is proposed"],
       "strongest_follow_up": "Move the reviewed reusable builder to a separately administered protected repository pin the call by full commit SHA and rerun the exact caller signer run and attempt verifier before any supervised hardware-backed staging ceremony.",
       "freshness": {"reviewed_at": "2026-12-17", "review_after": "2027-06-17"}
+    },
+    {
+      "id": "TP-EXP-0093", "title": "AEGIS repository authority context", "state": "COMPLETED",
+      "hypothesis": "Verified Fulcio certificate claims can bind the stable repository owner identity and public visibility at signing to both signed runner receipts while failing closed on unsupported deployment-environment and token-subject claims.",
+      "value": "Closes namespace-transfer and visibility-flip ambiguity without retaining OIDC tokens, copying certificate parsers, adding runtime dependencies, or overstating same-repository administration as independent authority.",
+      "prior_art": ["Fulcio OID registry", "GitHub CLI attestation verifier", "sigstore-go v1.4.2 certificate summary", "GitHub immutable OIDC subjects", "SLSA provenance and build isolation", "SPIFFE SPIRE", "Sigstore policy-controller", "OpenRCA", "Chaos Mesh", "LitmusGo", "NAS Doctor", "Prometheus node_exporter", "TrueNAS py-SMART"],
+      "safety_class": "SIMULATION_ONLY",
+      "development": {"branch": "feature/aegis-repository-authority-context", "pr": null, "commits": []},
+      "protocol": ["consume owner URI immutable owner ID and repository visibility only from the verified certificate summary", "require the exact expected owner URI stable owner ID immutable repository ID and public visibility", "require both signed runner subjects to agree on every authority-context claim", "fail closed rather than reconstruct deployment environment or raw token subject from caller variables", "preserve deterministic HoloDeck and sanitized Black Box evidence without certificates or OIDC tokens", "correlate twenty related signals into at most one incident", "retain same-repository administration mutable-reference and unsupported-claim gaps", "deny deployment production trust runtime mutation and hardware authority"],
+      "fixtures": ["aegis-repository-authority-context-v1", "tests/test_aegis_repository_authority_context.py", "truepanel/holodeck/aegis_repository_authority_context.py", "truepanel/aegis/runner_attestation_consensus.py"],
+      "success_criteria": ["one owner identity and public-at-signing context rehearses", "five owner visibility or evidence-claim substitutions hold", "the accepted matrix reaches 247/247", "twenty signals produce at most one incident", "the 27-sample shared-cooling lead remains bound", "deployment-environment and token-subject claims remain explicitly zero until supported", "OIDC token retention separate administration trusted-builder isolation deployments hardware actions and production trust remain zero"],
+      "abort_criteria": ["caller variables substitute for certificate owner or visibility claims", "a repository or owner name substitutes for immutable IDs", "missing parser support is treated as proof of an empty deployment environment", "an OIDC token or private key is retained", "a same-repository workflow is called independently protected", "a runtime dependency is added", "automatic deployment or trust promotion occurs", "operational or hardware authority is granted"],
+      "evidence": [{"path": "docs/evidence/aegis-repository-authority-context-v1.json", "sha256": "6ce6c476630c73b3f9ed3a4240f299a234b0b2af887b12f0ef7265e0bbf6c019"}, {"path": "docs/AEGIS_REPOSITORY_AUTHORITY_CONTEXT.md", "sha256": "aa07d6963e50e928c580dc021d629ac44e2226c18928bc85d4ffdea7b6d5e435"}],
+      "outcome": {"conclusion": "One stable owner identity and public-at-signing context rehearses and five owner visibility or evidence-claim paths hold; twenty signals correlate into one incident while unsupported deployment and token-subject claims remain explicit zeros."},
+      "invalidated_assumptions": ["repository names alone survive transfer or reuse", "a successful attestation implies public visibility at signing", "current GitHub CLI output exposes every current Fulcio OID", "missing parsed deployment data proves no environment was used", "certificate owner identity proves separate administration", "stronger authority context requires a new runtime dependency"],
+      "reproduction": ["python -m truepanel.holodeck.aegis_repository_authority_context --output /tmp/aegis-repository-authority-context-v1.json", "pytest -q tests/test_aegis_repository_authority_context.py tests/test_aegis_initiating_workflow_provenance.py tests/test_aegis_attested_runner_consensus.py tests/test_aegis_reusable_builder_boundary.py", "python -m truepanel.hangar validate --root .", "node --check truepanel/web/static/reliability-view.js"],
+      "revisit_conditions": ["GitHub CLI exposes Fulcio deployment-environment and token-subject extensions", "a separately administered protected builder repository exists", "the caller pins an external workflow by full commit SHA", "hardware-backed custodians and supervised staging are approved", "physical commissioning or production deployment is proposed"],
+      "strongest_follow_up": "Move the reviewed reusable builder to a separately administered protected repository pin the call by full commit SHA and rerun the exact owner caller signer run and attempt verifier before any supervised hardware-backed staging ceremony.",
+      "freshness": {"reviewed_at": "2026-12-18", "review_after": "2027-06-18"}
     }
   ]
 }
