@@ -220,6 +220,10 @@ jobs:
             --output "$RUNNER_TEMP/aegis-initiating-workflow-provenance-checkride-v1.json"
           diff -u docs/evidence/aegis-initiating-workflow-provenance-checkride-v1.json \
             "$RUNNER_TEMP/aegis-initiating-workflow-provenance-checkride-v1.json"
+          python -m truepanel.holodeck.aegis_repository_authority_context \
+            --output "$RUNNER_TEMP/aegis-repository-authority-context-v1.json"
+          diff -u docs/evidence/aegis-repository-authority-context-v1.json \
+            "$RUNNER_TEMP/aegis-repository-authority-context-v1.json"
           test "$(jq -r .status "$RUNNER_TEMP/aegis-reusable-builder-boundary-receipt-v1.json")" = "REUSABLE_BUILDER_BOUNDARY_REHEARSED"
           test "$(jq -r .trusted_builder_isolation "$RUNNER_TEMP/aegis-reusable-builder-boundary-receipt-v1.json")" = "false"
       - name: Preserve reusable-builder evidence
@@ -235,5 +239,6 @@ jobs:
             ${{ runner.temp }}/aegis-attested-runner-consensus-receipt-v1.json
             ${{ runner.temp }}/aegis-reusable-builder-boundary-receipt-v1.json
             ${{ runner.temp }}/aegis-initiating-workflow-provenance-checkride-v1.json
+            ${{ runner.temp }}/aegis-repository-authority-context-v1.json
             ${{ runner.temp }}/aegis-cryptographic-workflow-claims-checkride-v1.json
           if-no-files-found: error
