@@ -157,8 +157,9 @@ jobs:
         run: |
           cd development/interop/go-fulcio-certificate-oracle
           go mod download
-          go mod tidy
           go mod verify
+          go mod tidy
+          git diff --exit-code -- go.mod go.sum
           go test ./...
           go run . \
             --bundle "$RUNNER_TEMP/python/aegis-python-runner-attestation-v1.json" \
