@@ -101,6 +101,7 @@ def test_normalizer_requires_signed_owner_and_visibility(tmp_path: Path):
             result,
             subject=subject,
             bundle=bundle,
+            fulcio_oracle={},
             runner_job="job",
             workflow_run_id=1,
             workflow_run_attempt=1,

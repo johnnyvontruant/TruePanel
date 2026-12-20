@@ -90,6 +90,19 @@ def _evidence() -> tuple[
                 f"{workflow_run_attempt}"
             ),
             "certificate_runner_environment": HOSTED_RUNNER,
+            "certificate_token_subject": (
+                f"repo:{REPOSITORY}:ref:{source_ref}"
+            ),
+            "certificate_deployment_environment": "",
+            "fulcio_certificate_sha256": (
+                "c" * 64 if marker == "a" else "d" * 64
+            ),
+            "fulcio_claim_oracle": "go-fulcio-certificate",
+            "fulcio_claim_oracle_dependency": (
+                "github.com/sigstore/fulcio/pkg/certificate"
+            ),
+            "fulcio_claim_oracle_version": "v1.10.2",
+            "fulcio_claim_oracle_license": "Apache-2.0",
             "verified_transparency_timestamps": 1,
             "strict_gh_policy_enforced": True,
             "github_hosted_runner_required": True,
@@ -98,6 +111,8 @@ def _evidence() -> tuple[
             "cryptographic_invocation_identity": True,
             "cryptographic_repository_authority_context": True,
             "public_repository_at_signing": True,
+            "cryptographic_token_subject": True,
+            "certificate_deployment_environment_absent": True,
             "cryptographic_job_identity": False,
             "production_trusted": False,
             "deployment_authority": False,

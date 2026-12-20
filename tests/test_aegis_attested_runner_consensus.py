@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+import hashlib
 import json
 from pathlib import Path
 
@@ -19,6 +20,50 @@ from truepanel.holodeck.aegis_attested_runner_consensus import (
 
 ROOT = Path(__file__).resolve().parents[1]
 CHECKRIDE = ROOT / "docs/evidence/aegis-cryptographic-runner-attestation-checkride-v1.json"
+
+
+def _oracle(certificate: dict[str, str], bundle: Path) -> dict[str, object]:
+    fields = {
+        "issuer": "issuer",
+        "build_signer_uri": "buildSignerURI",
+        "build_signer_digest": "buildSignerDigest",
+        "runner_environment": "runnerEnvironment",
+        "source_repository_uri": "sourceRepositoryURI",
+        "source_repository_digest": "sourceRepositoryDigest",
+        "source_repository_ref": "sourceRepositoryRef",
+        "source_repository_identifier": "sourceRepositoryIdentifier",
+        "source_repository_owner_uri": "sourceRepositoryOwnerURI",
+        "source_repository_owner_identifier": "sourceRepositoryOwnerIdentifier",
+        "build_config_uri": "buildConfigURI",
+        "build_config_digest": "buildConfigDigest",
+        "build_trigger": "buildTrigger",
+        "run_invocation_uri": "runInvocationURI",
+        "source_repository_visibility_at_signing": (
+            "sourceRepositoryVisibilityAtSigning"
+        ),
+    }
+    result: dict[str, object] = {
+        "schema": "truepanel.fulcio-certificate-oracle/v1",
+        "status": "FULCIO_CERTIFICATE_CLAIMS_PARSED",
+        "oracle": "go-fulcio-certificate",
+        "wrapper": "truepanel-owned",
+        "dependency": "github.com/sigstore/fulcio/pkg/certificate",
+        "dependency_version": "v1.10.2",
+        "dependency_license": "Apache-2.0",
+        "bundle_sha256": hashlib.sha256(bundle.read_bytes()).hexdigest(),
+        "certificate_sha256": "c" * 64,
+        "deployment_environment": "",
+        "token_subject": (
+            "repo:johnnyvontruant/TruePanel:ref:refs/heads/main"
+        ),
+        "network_calls": 0,
+        "signature_verified": False,
+        "runtime_dependency": False,
+        "production_trusted": False,
+        "deployment_authority": False,
+    }
+    result.update({target: certificate[source] for target, source in fields.items()})
+    return result
 
 
 def test_two_exact_attested_receipts_rehearse_without_inflating_independence():
@@ -61,8 +106,6 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
     subject.write_text('{"ok":true}\n')
     bundle = tmp_path / "bundle.json"
     bundle.write_text("{}\n")
-    import hashlib
-
     digest = hashlib.sha256(subject.read_bytes()).hexdigest()
     verified = [
         {
@@ -101,6 +144,10 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
         verified,
         subject=subject,
         bundle=bundle,
+        fulcio_oracle=_oracle(
+            verified[0]["verificationResult"]["signature"]["certificate"],
+            bundle,
+        ),
         runner_job="policy-root-quorum-python-runner",
         workflow_run_id=1,
         workflow_run_attempt=1,
@@ -118,6 +165,10 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
             bad,
             subject=subject,
             bundle=bundle,
+            fulcio_oracle=_oracle(
+                bad[0]["verificationResult"]["signature"]["certificate"],
+                bundle,
+            ),
             runner_job="policy-root-quorum-python-runner",
             workflow_run_id=1,
             workflow_run_attempt=1,
@@ -133,6 +184,12 @@ def test_normalizer_requires_exact_subject_and_verified_timestamp(tmp_path: Path
             substituted_signer,
             subject=subject,
             bundle=bundle,
+            fulcio_oracle=_oracle(
+                substituted_signer[0]["verificationResult"]["signature"][
+                    "certificate"
+                ],
+                bundle,
+            ),
             runner_job="policy-root-quorum-python-runner",
             workflow_run_id=1,
             workflow_run_attempt=1,

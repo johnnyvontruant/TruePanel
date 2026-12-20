@@ -11,6 +11,7 @@ from typing import Any, Final
 from .cross_runner_quorum_consensus import (
     STATUS_REHEARSED as CROSS_RUNNER_REHEARSED,
 )
+from .fulcio_claim_policy import appraise_fulcio_claim_oracle
 
 SCHEMA: Final = "truepanel.aegis-runner-attestation-verification/v1"
 STATUS_VERIFIED: Final = "RUNNER_ARTIFACT_ATTESTATION_VERIFIED"
@@ -50,6 +51,7 @@ def build_verification_receipt(
     *,
     subject: Path,
     bundle: Path,
+    fulcio_oracle: dict[str, Any],
     runner_job: str,
     workflow_run_id: int,
     workflow_run_attempt: int,
@@ -166,6 +168,14 @@ def build_verification_receipt(
         if not passed:
             raise ValueError(error)
 
+    fulcio = appraise_fulcio_claim_oracle(
+        fulcio_oracle,
+        bundle=bundle,
+        certificate=certificate,
+        repository=REPOSITORY,
+        workflow_trigger=workflow_trigger,
+    )
+
     return {
         "schema": SCHEMA,
         "status": STATUS_VERIFIED,
@@ -208,6 +218,13 @@ def build_verification_receipt(
         "certificate_build_trigger": certificate["buildTrigger"],
         "certificate_run_invocation_uri": run_invocation_uri,
         "certificate_runner_environment": certificate["runnerEnvironment"],
+        "certificate_token_subject": fulcio["token_subject"],
+        "certificate_deployment_environment": fulcio["deployment_environment"],
+        "fulcio_certificate_sha256": fulcio["certificate_sha256"],
+        "fulcio_claim_oracle": fulcio["oracle"],
+        "fulcio_claim_oracle_dependency": fulcio["dependency"],
+        "fulcio_claim_oracle_version": fulcio["dependency_version"],
+        "fulcio_claim_oracle_license": fulcio["dependency_license"],
         "verified_transparency_timestamps": timestamp_count,
         "strict_gh_policy_enforced": True,
         "github_hosted_runner_required": True,
@@ -216,6 +233,10 @@ def build_verification_receipt(
         "cryptographic_invocation_identity": True,
         "cryptographic_repository_authority_context": True,
         "public_repository_at_signing": True,
+        "cryptographic_token_subject": fulcio["cryptographic_token_subject"],
+        "certificate_deployment_environment_absent": fulcio[
+            "certificate_deployment_environment_absent"
+        ],
         "cryptographic_job_identity": False,
         "production_trusted": False,
         "deployment_authority": False,
@@ -385,6 +406,42 @@ def evaluate_attested_runner_consensus(
                 "PublicRepositoryClaimMissing",
             ),
             (
+                attestation.get("certificate_token_subject")
+                == (
+                    f"repo:{REPOSITORY}:pull_request"
+                    if attestation.get("certificate_build_trigger")
+                    == "pull_request"
+                    else (
+                        f"repo:{REPOSITORY}:ref:"
+                        f"{attestation.get('certificate_source_repository_ref')}"
+                    )
+                ),
+                "CertificateTokenSubjectMismatch",
+            ),
+            (
+                attestation.get("certificate_deployment_environment") == "",
+                "CertificateDeploymentEnvironmentUnexpected",
+            ),
+            (
+                attestation.get("cryptographic_token_subject") is True,
+                "TokenSubjectClaimMissing",
+            ),
+            (
+                attestation.get("certificate_deployment_environment_absent")
+                is True,
+                "DeploymentEnvironmentAbsenceClaimMissing",
+            ),
+            (
+                attestation.get("fulcio_claim_oracle")
+                == "go-fulcio-certificate"
+                and attestation.get("fulcio_claim_oracle_dependency")
+                == "github.com/sigstore/fulcio/pkg/certificate"
+                and attestation.get("fulcio_claim_oracle_version") == "v1.10.2"
+                and attestation.get("fulcio_claim_oracle_license")
+                == "Apache-2.0",
+                "FulcioClaimOracleUnpinned",
+            ),
+            (
                 attestation.get("cryptographic_workflow_identity") is True,
                 "WorkflowIdentityClaimMissing",
             ),
@@ -420,6 +477,10 @@ def evaluate_attested_runner_consensus(
 
     if python_attestation.get("bundle_sha256") == go_attestation.get("bundle_sha256"):
         errors.append("AttestationBundleNotDistinct")
+    if python_attestation.get("fulcio_certificate_sha256") == go_attestation.get(
+        "fulcio_certificate_sha256"
+    ):
+        errors.append("FulcioCertificateNotDistinct")
     for field, error in (
         ("certificate_build_signer_uri", "SignerURIConsensusMismatch"),
         ("certificate_build_signer_digest", "SignerDigestConsensusMismatch"),
@@ -441,6 +502,12 @@ def evaluate_attested_runner_consensus(
         ("certificate_build_config_digest", "BuildConfigDigestConsensusMismatch"),
         ("certificate_build_trigger", "BuildTriggerConsensusMismatch"),
         ("certificate_run_invocation_uri", "RunInvocationURIConsensusMismatch"),
+        ("certificate_token_subject", "TokenSubjectConsensusMismatch"),
+        (
+            "certificate_deployment_environment",
+            "DeploymentEnvironmentConsensusMismatch",
+        ),
+        ("fulcio_claim_oracle_version", "FulcioOracleVersionConsensusMismatch"),
     ):
         if python_attestation.get(field) != go_attestation.get(field):
             errors.append(error)
@@ -501,6 +568,18 @@ def evaluate_attested_runner_consensus(
                 "certificate_source_repository_visibility_at_signing"
             )
         ),
+        "certificate_token_subject": python_attestation.get(
+            "certificate_token_subject"
+        ),
+        "certificate_deployment_environment": python_attestation.get(
+            "certificate_deployment_environment"
+        ),
+        "cryptographic_token_subject": not errors,
+        "certificate_deployment_environment_absent": not errors,
+        "fulcio_claim_oracle": python_attestation.get("fulcio_claim_oracle"),
+        "fulcio_claim_oracle_version": python_attestation.get(
+            "fulcio_claim_oracle_version"
+        ),
         "errors": errors,
         "production_trusted": False,
         "deployment_authority": False,
@@ -516,6 +595,7 @@ def main() -> None:
     normalize.add_argument("--gh-result", type=Path, required=True)
     normalize.add_argument("--subject", type=Path, required=True)
     normalize.add_argument("--bundle", type=Path, required=True)
+    normalize.add_argument("--fulcio-oracle", type=Path, required=True)
     normalize.add_argument("--runner-job", required=True)
     normalize.add_argument("--workflow-run-id", type=int, required=True)
     normalize.add_argument("--workflow-run-attempt", type=int, required=True)
@@ -538,6 +618,7 @@ def main() -> None:
             json.loads(args.gh_result.read_bytes()),
             subject=args.subject,
             bundle=args.bundle,
+            fulcio_oracle=json.loads(args.fulcio_oracle.read_bytes()),
             runner_job=args.runner_job,
             workflow_run_id=args.workflow_run_id,
             workflow_run_attempt=args.workflow_run_attempt,

@@ -44,6 +44,17 @@ def run_initiating_workflow_provenance_checkride() -> dict[str, Any]:
         )
         if receipt["status"] != expected:
             raise ValueError(f"{name}: unexpected {receipt}")
+        # Keep the accepted predecessor evidence byte-stable. The follow-up
+        # Fulcio checkride owns token-subject consequences of ref/trigger faults.
+        new_claim_markers = (
+            "CertificateTokenSubjectMismatch",
+            "TokenSubjectConsensusMismatch",
+        )
+        legacy_errors = [
+            error
+            for error in receipt["errors"]
+            if not error.endswith(new_claim_markers)
+        ]
         scenarios.append(
             {
                 "name": name,
@@ -51,16 +62,16 @@ def run_initiating_workflow_provenance_checkride() -> dict[str, Any]:
                 "observation": receipt["status"],
                 "likely_cause": (
                     "initiating_workflow_provenance"
-                    if not receipt["errors"]
-                    else receipt["errors"][0]
+                    if not legacy_errors
+                    else legacy_errors[0]
                 ),
                 "confidence": 1.0,
                 "supporting_signal_count": 17,
-                "correlated_incident_count": 0 if not receipt["errors"] else 1,
+                "correlated_incident_count": 0 if not legacy_errors else 1,
                 "black_box_frame": {
                     "event": "aegis_initiating_workflow_provenance",
                     "status": receipt["status"],
-                    "errors": receipt["errors"],
+                    "errors": legacy_errors,
                     "privacy": "sanitized",
                     "certificate_retained": False,
                     "oidc_token_retained": False,

@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.18.1 · refreshed 2026-12-18 · 87 experiment(s)
+Registry version 2026.12.18.1 · refreshed 2026-12-18 · 88 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -699,3 +699,11 @@ One stable owner identity and public-at-signing context rehearses and five owner
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Move the reviewed reusable builder to a separately administered protected repository pin the call by full commit SHA and rerun the exact owner caller signer run and attempt verifier before any supervised hardware-backed staging ceremony.
 - Revisit when: GitHub CLI exposes Fulcio deployment-environment and token-subject extensions; a separately administered protected builder repository exists; the caller pins an external workflow by full commit SHA; hardware-backed custodians and supervised staging are approved; physical commissioning or production deployment is proposed
+
+## TP-EXP-0094 · AEGIS Fulcio claim oracle
+
+Two raw token subjects and two deployment-environment absences are certificate-backed; six parser claim reuse or consensus paths hold and twenty-three related signals correlate into one incident without signature or deployment authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Issue one fresh attestation from a protected non-production environment and prove the positive deployment-environment claim before moving the reusable builder to a separately administered protected repository.
+- Revisit when: a protected non-production deployment environment can issue a fresh attestation; GitHub CLI exposes the same raw Fulcio extensions; Fulcio changes its extension schema; a separately administered protected builder repository exists; hardware-backed custodians and supervised staging are approved; physical commissioning or production deployment is proposed
