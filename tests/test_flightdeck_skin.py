@@ -82,6 +82,21 @@ def test_flightdeck_skin_script_is_presentation_only(server):
     assert "virtualLcdEnter" in source and "virtualLcdSelect" in source
 
 
+def test_wear_marks_can_be_switched_off_and_stay_behind_text(server):
+    _status, _content_type, script = _request(server, "/flightdeck-skin.js")
+    source = script.decode("utf-8")
+    for level in ("new: null", "used: {", "veteran: {"):
+        assert level in source
+    assert "truepanel-wear" in source
+    # Marks are background layers, and glass fault displays stay clean.
+    assert "background-image:var(--fd-wear-image)" in source
+    assert ".card:not(.health-advisory)" in source
+    # No warning or caution colors in the wear artwork.
+    artwork = source[source.index("function chip(") : source.index("function wearVariables(")]
+    for color in ("#FFB000", "#E02A1F", "--fd-amber", "--fd-red"):
+        assert color not in artwork
+
+
 @pytest.mark.parametrize(
     "name",
     [

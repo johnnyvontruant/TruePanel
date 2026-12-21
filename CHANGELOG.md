@@ -11,6 +11,12 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Flightdeck wear marks. Panels now look like they have done some flying:
+  chipped corners and edges, screwdriver marks, faint scratches and polished
+  LCD keys. `/?wear=new`, `/?wear=used` (default) and `/?wear=veteran` pick
+  the amount per browser. Marks sit behind text, use neutral tones only, and
+  never appear on annunciators or fault displays. See
+  `docs/FLIGHTDECK_SKIN.md`.
 - Module catalog (`truepanel/modules/`), the first 2.0 step. Every feature
   is now described once: what it does, what it adds, what it requires, and
   its tier (Core, Recommended, Optional, Developer). Core is the LCD Flight
