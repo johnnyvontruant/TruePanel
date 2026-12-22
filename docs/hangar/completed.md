@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.18.1 · refreshed 2026-12-18 · 88 experiment(s)
+Registry version 2026.12.18.1 · refreshed 2026-12-18 · 89 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -707,3 +707,11 @@ Two raw token subjects and two deployment-environment absences are certificate-b
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Issue one fresh attestation from a protected non-production environment and prove the positive deployment-environment claim before moving the reusable builder to a separately administered protected repository.
 - Revisit when: a protected non-production deployment environment can issue a fresh attestation; GitHub CLI exposes the same raw Fulcio extensions; Fulcio changes its extension schema; a separately administered protected builder repository exists; hardware-backed custodians and supervised staging are approved; physical commissioning or production deployment is proposed
+
+## TP-EXP-0095 · AEGIS content-bound recovery rehearsal receipts
+
+One exact fresh recovery rehearsal binds five subjects and ten drift freshness phase criterion or authority paths hold; twenty-four related signals correlate into one incident with zero network runtime deployment trust or hardware authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Replay this exact receipt interface against an opt-in privacy-sanitized Black Box recording of a resolved cooling incident and require independent operator review before making any field-validity claim.
+- Revisit when: an opt-in privacy-sanitized recording of a resolved cooling incident is available; an independent verifier or timestamp authority is selected; field guidance effectiveness is reviewed; separately operated evidence custody exists; physical commissioning or production deployment is proposed
