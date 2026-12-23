@@ -2,7 +2,7 @@
 
 > Generated from `truepanel/hangar/registry.json`; edit the registry, not this view.
 
-Registry version 2026.12.18.1 · refreshed 2026-12-18 · 89 experiment(s)
+Registry version 2026.12.18.1 · refreshed 2026-12-18 · 90 experiment(s)
 
 ## TP-EXP-0001 · HoloDeck deterministic digital twin
 
@@ -715,3 +715,11 @@ One exact fresh recovery rehearsal binds five subjects and ten drift freshness p
 - Safety: `SIMULATION_ONLY`
 - Strongest follow-up: Replay this exact receipt interface against an opt-in privacy-sanitized Black Box recording of a resolved cooling incident and require independent operator review before making any field-validity claim.
 - Revisit when: an opt-in privacy-sanitized recording of a resolved cooling incident is available; an independent verifier or timestamp authority is selected; field guidance effectiveness is reviewed; separately operated evidence custody exists; physical commissioning or production deployment is proposed
+
+## TP-EXP-0096 · AEGIS recorded recovery replay
+
+One synthetic shared-cooling recovery replay reproduces in the lab but remains field-ineligible; nine unsafe paths hold and twenty-five related signals correlate into one incident without runtime or repair authority.
+
+- Safety: `SIMULATION_ONLY`
+- Strongest follow-up: Ingest one explicitly opted-in privacy-sanitized resolved cooling recording as a bounded derivative preserve the original outside the repository and require independent operator review before setting any field-eligible bit.
+- Revisit when: an explicitly opted-in privacy-sanitized recording of a resolved cooling incident is available; an independent operator reviewer is assigned; source authentication and independent time are selected; field guidance effectiveness is reviewed; physical commissioning or production deployment is proposed
