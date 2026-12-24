@@ -8,6 +8,25 @@ permissions:
   contents: read
 
 jobs:
+  aegis-measured-recovery:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install -e '.[development]'
+      - name: Verify executable recovery coverage and regenerate evidence
+        run: |
+          python -m pytest -q tests/test_aegis_measured_recovery.py
+          python -m truepanel.holodeck.aegis_measured_recovery > "$RUNNER_TEMP/aegis-measured-recovery-v1.json"
+          diff -u docs/evidence/aegis-measured-recovery-v1.json "$RUNNER_TEMP/aegis-measured-recovery-v1.json"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aegis-measured-recovery
+          path: ${{ runner.temp }}/aegis-measured-recovery-v1.json
+          if-no-files-found: error
+
   test:
     runs-on: ubuntu-latest
 

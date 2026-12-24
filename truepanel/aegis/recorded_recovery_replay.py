@@ -150,7 +150,9 @@ def evaluate_recorded_recovery_replay(
         "schema": "truepanel.recorded-recovery-replay-appraisal/v1",
         "status": STATUS_LAB_REPRODUCED if reproduced else STATUS_HOLD,
         "lab_reproduced": reproduced,
-        "field_eligible": reproduced and not unique_gaps,
+        # This compatibility appraiser compares supplied claims; it has no
+        # trusted field intake or external provenance verifier.
+        "field_eligible": False,
         "errors": unique_errors,
         "field_gaps": unique_gaps,
         "recording_sha256": recording.get("recording_sha256"),
@@ -159,16 +161,11 @@ def evaluate_recorded_recovery_replay(
         "probable_cause": replay.get("probable_cause"),
         "confidence": replay.get("confidence"),
         "safest_next_action": (
-            "Present the source-authenticated field candidate for governed review; this "
-            "result still grants no repair or production authority."
-            if reproduced and not unique_gaps
-            else (
-                "Retain as lab-only calibration evidence and obtain a separately reviewed, "
-                "explicitly opted-in field recording before any field-validity claim."
-                if reproduced
-                else "Quarantine the recording and replay evidence; correct every hold "
-                "before using it for calibration."
-            )
+            "Retain as lab-only calibration evidence and obtain a separately reviewed, "
+            "explicitly opted-in field recording before any field-validity claim."
+            if reproduced
+            else "Quarantine the recording and replay evidence; correct every hold "
+            "before using it for calibration."
         ),
         "control_authority": False,
         "production_trusted": False,

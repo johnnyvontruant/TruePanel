@@ -75,7 +75,7 @@ def test_synthetic_replay_reproduces_in_lab_but_cannot_claim_field_validity():
     assert result["control_authority"] is False
 
 
-def test_field_candidate_requires_explicit_source_time_consent_and_review():
+def test_caller_supplied_field_claims_cannot_grant_field_eligibility():
     recording, receipt, replay, _review = _inputs()
     recording.update(
         source_kind="opt_in_field_recording",
@@ -93,7 +93,7 @@ def test_field_candidate_requires_explicit_source_time_consent_and_review():
         operator_review=review,
     )
     assert result["status"] == STATUS_LAB_REPRODUCED
-    assert result["field_eligible"] is True
+    assert result["field_eligible"] is False
     assert result["field_gaps"] == []
     assert result["control_authority"] is False
     assert result["production_trusted"] is False
@@ -172,8 +172,8 @@ def test_ci_mobile_hangar_and_prior_art_contracts():
     registry = (ROOT / "truepanel/hangar/registry.json").read_text()
     assert "aegis_recorded_recovery_replay" in workflow
     assert "aegis-recorded-recovery-replay-v1.json" in workflow
-    assert "Recorded Recovery Replay" in ui and "275 / 275 COVERED" in ui
-    assert "ag-recorded-recovery-replay" in ui
+    assert "Measured Recovery Replay" in ui and "LAB ONLY" in ui
+    assert "ag-measured-recovery" in ui
     assert "@media(max-width:760px)" in ui
     assert "TP-EXP-0096" in registry
     for term in (
