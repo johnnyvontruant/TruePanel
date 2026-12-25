@@ -6,17 +6,20 @@ place, `truepanel/modules/catalog.py`. The terminal installer, the
 `truepanel modules` command and the Mission Control Modules page all read
 from that file.
 
-> **Status (2.0 in progress):** the catalog, the read-only
-> `truepanel modules` commands and Mission Control's handling of
-> installed modules are in. The LCD side, `truepanel modules add/remove`,
-> the installer menu and the Mission Control Modules page come in the next
-> 2.0 pull requests. Nothing changes on an existing install until it gets
-> a `modules:` section.
+> **Already running TruePanel?** Every feature stays on until you make a
+> choice, either on the Modules page or with `truepanel modules`.
 
 ## Quick reference: How To
 
 | I want to… | Do this |
 | --- | --- |
+| Choose features in the browser | Mission Control, then **Modules** at the bottom of the page |
+| Choose features from a menu | `sudo truepanel modules setup` |
+| Add a feature | `sudo truepanel modules add loadmaster` |
+| Remove a feature | `sudo truepanel modules remove vpn_status` |
+| Use a ready-made set | `sudo truepanel modules preset recommended` |
+| Choose while installing | `install.sh … --preset recommended`, or `--modules cargo_bay,oracle` |
+| Finish a change | `sudo systemctl restart truepanel truepanel-mission-control` |
 | See every module and whether it's installed | `truepanel modules list` |
 | Include developer tools in the list | `truepanel modules list --developer` |
 | Read what one module does and needs | `truepanel modules show loadmaster` |
@@ -118,6 +121,21 @@ example `loadmaster.enabled`). Existing settings keep working the same way.
 The installed list is checked where each feature runs, never by rewriting
 your settings, so saving Night Mode from Mission Control can't turn a
 feature off in your file.
+
+### Saving from the browser
+
+The Modules page saves only when `TRUEPANEL_MC_ALLOW_CONFIG_WRITES=true` is
+set in `/etc/default/truepanel-mission-control`, the same switch Night Mode
+uses. Otherwise the page still lets you plan a change and gives you the exact
+command to run. Only the `modules:` section of `truepanel.yaml` is rewritten.
+Comments and every other setting stay as they are, and a dated backup is made.
+
+### On the front panel
+
+The LCD service starts from a copy of your settings with missing modules
+switched off (`truepanel/modules/effective.py`). Without `hardware_control`
+TruePanel leaves the fans to the motherboard, the bay lights alone and the
+buzzer silent. Without `lcd_history` the trend pages leave the rotation.
 
 ### In Mission Control
 

@@ -44,6 +44,7 @@ from truepanel.loadmaster import lcd as loadmaster_lcd
 from truepanel.loadmaster import load_settings as load_loadmaster_settings
 from truepanel.loadmaster.link import LinkError, read_status, send_command
 from truepanel.mission_control import MissionControl
+from truepanel.modules.effective import effective_config
 from truepanel.network_labels import (
     friendly_network_label,
     physical_interface_positions,
@@ -89,7 +90,8 @@ ip_addresses = []
 collector = TruePanelCollector()
 mission = MissionControl()
 alert_manager = AlertManager()
-config = load_config()
+# Features that aren't installed start switched off (docs/MODULES.md).
+config = effective_config(load_config())
 host_runtime_mode = resolve_host_runtime_mode()
 host_bootstrap = (
     build_host_agent_bootstrap(config)

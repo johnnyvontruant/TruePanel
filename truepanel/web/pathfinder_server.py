@@ -13,10 +13,12 @@ import re
 from http import HTTPStatus
 from urllib.parse import urlparse, parse_qs
 
+from truepanel.config.persistence import ConfigurationPersistenceError
 from truepanel.flight_logs import recent as recent_flight_logs
 from truepanel.guidance.checklist import checklists_for_guidance
 from truepanel.guidance.sessions import RecoverySessionStore
 from truepanel.modules import selection_from_config
+from truepanel.modules import api as _modules_api
 from truepanel.modules import web as _modules_web
 
 from . import server as _server
@@ -75,6 +77,10 @@ _FLIGHTDECK_SKIN_TAG = (
 # Fonts for the Flightdeck skin are vendored (SIL OFL 1.1, see static/fonts)
 # so the dashboard renders the same on a LAN or Tailscale with no internet.
 _FONT_DIR = STATIC_DIR / "fonts"
+# Stand-alone pages and the stylesheet they share.
+_PAGES = {"/modules": "modules.html"}
+_MODULES_PATH = "/api/v1/modules"
+_MODULES_INTENT = "change-modules"
 _FONT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}\.woff2$")
 
 
@@ -95,6 +101,24 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
     def do_GET(self):
         parsed = urlparse(self.path)
         if self._module_blocked(parsed):
+            return
+        if parsed.path in _PAGES:
+            self._page(_PAGES[parsed.path])
+            return
+        if parsed.path == "/faceplate.css":
+            self._static_file("faceplate.css", "text/css; charset=utf-8")
+            return
+        if parsed.path == "/page-theme.js":
+            self._static_script("page-theme.js", "page_theme_unavailable")
+            return
+        if parsed.path == _MODULES_PATH:
+            self._json(
+                _modules_api.catalog_payload(
+                    self.server.config_path,
+                    self.server.module_selection,
+                    writes_enabled=self.server.allow_config_writes,
+                )
+            )
             return
         if parsed.path == "/api/v1/flight-logs":
             self._flight_logs(parsed)
@@ -125,6 +149,9 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
     def do_POST(self):
         parsed = urlparse(self.path)
         if self._module_blocked(parsed):
+            return
+        if parsed.path == _MODULES_PATH:
+            self._save_modules()
             return
         if parsed.path == _RECOVERY_TRANSITION_PATH:
             self._recovery_transition(parsed)
@@ -190,6 +217,76 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
                 body += tags
 
         self._send(body, content_type="text/html; charset=utf-8")
+
+    def _static_file(self, filename, content_type):
+        try:
+            body = (STATIC_DIR / filename).read_bytes()
+        except OSError:
+            self._json({"error": "file_not_found"}, status=HTTPStatus.NOT_FOUND)
+            return
+        self._send(body, content_type=content_type)
+
+    def _page(self, filename):
+        self._static_file(filename, "text/html; charset=utf-8")
+
+    def _guarded_settings_body(self, intent, *, maximum=8192):
+        """Body of a settings change, or None once a refusal has been sent.
+
+        Same two locks as every other save: the operator must have allowed
+        configuration writes, and the page must say what it means to do.
+        """
+        if not self.server.allow_config_writes:
+            self._json(
+                {
+                    "error": "configuration_writes_disabled",
+                    "message": "Saving from the browser is switched off on this NAS.",
+                },
+                status=HTTPStatus.FORBIDDEN,
+            )
+            return None
+        if self.headers.get("X-TruePanel-Intent", "") != intent:
+            self._json(
+                {
+                    "error": "intent_required",
+                    "message": "This change needs to come from its TruePanel page.",
+                },
+                status=HTTPStatus.FORBIDDEN,
+            )
+            return None
+        return self._read_recovery_json(maximum=maximum)
+
+    def _save_modules(self):
+        body = self._guarded_settings_body(_MODULES_INTENT)
+        if body is None:
+            return
+        try:
+            result = _modules_api.save_modules(
+                self.server.config_path, body.get("installed")
+            )
+        except ValueError as error:
+            self._json(
+                {"error": "modules_rejected", "message": str(error)},
+                status=HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
+            return
+        except ConfigurationPersistenceError as error:
+            self._json(
+                {"error": "configuration_persistence_failed", "message": str(error)},
+                status=HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+            return
+        self._remember_section("modules", result["installed_section"])
+        self._json(result)
+
+    def _remember_section(self, name, value):
+        """Keep the in-memory settings in step with the file.
+
+        Saving Night Mode writes the whole in-memory configuration back, so a
+        stale copy there would undo this change.
+        """
+        config = getattr(self.snapshot_service, "config", None)
+        if isinstance(config, dict):
+            config[name] = value
 
     def _font(self, name):
         # Only bare, lowercase .woff2 names that exist in static/fonts are

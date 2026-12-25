@@ -64,6 +64,14 @@
     entries.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;max-height:44vh;overflow:auto";
     panel.append(heading, controls, status, entries);
     deck.prepend(open);
+    if (!document.getElementById("tpModulesLink")) {
+      const link = document.createElement("a");
+      link.id = "tpModulesLink";
+      link.className = "button-link";
+      link.href = "/modules";
+      link.textContent = "Modules";
+      deck.append(link);
+    }
     document.body.append(panel);
     let lines = [];
     const render = () => {

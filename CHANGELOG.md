@@ -32,6 +32,15 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Choose your features. The new Modules page (`/modules`, linked at the
+  bottom of Mission Control) lists every feature with what it adds and
+  needs, and handles requirements for you. The same choices are available
+  from `truepanel modules setup / add / remove / set / preset`, and in the
+  installer through a menu, `--preset` or `--modules`. Saves touch only the
+  `modules:` section, keep your comments and make a backup.
+- The front panel follows the installed module list: fan control, bay
+  lights, buzzer, LCD trend pages and Loadmaster stay off when their module
+  isn't installed.
 - Flightdeck wear marks. Panels now look like they have done some flying:
   chipped corners and edges, screwdriver marks, faint scratches and polished
   LCD keys. `/?wear=new`, `/?wear=used` (default) and `/?wear=veteran` pick

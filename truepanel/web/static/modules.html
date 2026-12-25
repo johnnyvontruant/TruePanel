@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Modules · TruePanel</title>
+<script src="/page-theme.js"></script>
+<link rel="stylesheet" href="/faceplate.css">
+<style>
+.module{display:grid;grid-template-columns:64px minmax(0,1fr);gap:4px 18px;padding:18px 0;border-top:1px solid var(--edge)}
+.module:first-child{border-top:0;padding-top:6px}
+.module h3{margin:0;font-size:1.05rem;font-weight:700;line-height:1.35}
+.module label{cursor:pointer}
+.module>div{min-width:0}
+.module details{margin-top:6px}
+.module summary{cursor:pointer;color:var(--sel);min-height:28px}
+.module ul{margin:6px 0 10px;padding-left:1.1rem}
+.needs{color:var(--muted);font-size:.92rem}
+.tag{font-size:.88rem;font-weight:700;color:var(--sel);margin-left:8px;white-space:nowrap}
+.tag.off{color:var(--warn)}
+/* a panel toggle: lever up and lit when installed */
+.lever{appearance:none;position:relative;width:34px;height:58px;margin:2px auto 0;border-radius:17px;cursor:pointer;background:var(--well);box-shadow:inset 0 2px 6px rgba(0,0,0,.4)}
+.lever::before{content:"";position:absolute;left:5px;top:29px;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 38% 32%,var(--screw-a),var(--screw-b));box-shadow:0 2px 3px rgba(0,0,0,.4);transition:top .12s ease}
+.lever::after{content:"";position:absolute;left:13px;bottom:-14px;width:8px;height:8px;border-radius:50%;background:var(--lo)}
+.lever:checked::before{top:5px}
+.lever:checked::after{background:var(--active);box-shadow:0 0 6px var(--active)}
+.lever-cell{display:flex;justify-content:center;padding-bottom:14px}
+.core{columns:2;column-gap:40px;padding:0;margin:14px 0 0;list-style:none}
+.core li{break-inside:avoid;padding:6px 0}
+.core strong{display:block}
+#dock{position:sticky;bottom:12px;z-index:5}
+#dock .panel{padding:20px 26px}
+.stack{display:grid;gap:12px}
+@media (max-width:640px){.core{columns:1}.module{grid-template-columns:48px minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<main>
+  <header class="panel bar">
+    <div><h1>Modules</h1><p class="muted">Choose what TruePanel does on this NAS.</p></div>
+    <div class="keys"><button id="lighting" type="button">Lighting</button><a class="key" href="/">Back to Mission Control</a></div>
+  </header>
+
+  <section class="panel stack" id="restart" hidden>
+    <h2>Restart to finish</h2>
+    <p>Your choice is saved. It takes effect when TruePanel restarts. Run this in the TrueNAS shell:</p>
+    <div class="command"><code id="restartCommand"></code><button type="button" data-copy="restartCommand">Copy</button></div>
+  </section>
+
+  <section class="panel stack" id="legacy" hidden>
+    <h2>Everything is on</h2>
+    <p>This NAS was set up before modules existed, so every feature is installed. Nothing changes until you flip a switch and save.</p>
+  </section>
+
+  <div id="tiers" class="stack" style="gap:16px"><section class="panel"><p>Reading the module list…</p></section></div>
+
+  <div id="dock" hidden>
+    <section class="panel stack" aria-live="polite">
+      <p id="summary"></p>
+      <div class="command" id="planBox" hidden><code id="planCommand"></code><button type="button" data-copy="planCommand">Copy</button></div>
+      <p id="error" style="color:var(--bad)" hidden></p>
+      <div class="keys"><button class="primary" id="save" type="button">Save changes</button><button id="undo" type="button">Undo</button></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let data = null, chosen = new Set(), notes = new Map();
+const byId = id => data.modules.find(m => m.id === id);
+const saved = () => new Set(data.modules.filter(m => m.installed).map(m => m.id));
+const names = ids => new Intl.ListFormat("en").format(ids.map(id => byId(id).name));
+
+function turnOn(id, why) {
+  if (chosen.has(id)) return;
+  chosen.add(id);
+  if (why) notes.set(id, `Added with ${why}`); else notes.delete(id);
+  byId(id).requires.forEach(r => turnOn(r, byId(id).name));
+}
+function turnOff(id, why) {
+  if (!chosen.has(id)) return;
+  chosen.delete(id);
+  if (why) notes.set(id, `Can't run without ${why}`); else notes.delete(id);
+  data.modules.filter(m => m.requires.includes(id)).forEach(m => turnOff(m.id, byId(id).name));
+}
+
+const TIERS = [
+  ["recommended", "Recommended", "A good fit for most QNAP systems running TrueNAS."],
+  ["optional", "Optional", "These need something extra, like Sonarr or a USB drive."],
+  ["developer", "Developer", "For building and testing TruePanel. Most people can leave these off."],
+];
+
+function draw() {
+  const tiers = $("tiers"), focus = document.activeElement && document.activeElement.id;
+  const open = new Set([...tiers.querySelectorAll("details[open]")].map(d => d.dataset.id));
+  const now = saved();
+  tiers.replaceChildren();
+  for (const [tier, title, intro] of TIERS) {
+    const list = data.modules.filter(m => m.tier === tier);
+    if (!list.length) continue;
+    const box = el("section", { className: "panel" }, el("h2", { textContent: title }), el("p", { className: "muted", textContent: intro }));
+    const rows = el("div", { style: "margin-top:14px" });
+    for (const m of list) {
+      const lever = el("input", { type: "checkbox", className: "lever", id: `m-${m.id}`, checked: chosen.has(m.id) });
+      lever.setAttribute("role", "switch");
+      lever.addEventListener("change", () => { lever.checked ? turnOn(m.id) : turnOff(m.id); draw(); });
+      const changed = chosen.has(m.id) !== now.has(m.id);
+      const head = el("h3", {}, el("label", { htmlFor: lever.id, textContent: m.name }));
+      if (changed) head.append(el("span", { className: "tag" + (chosen.has(m.id) ? "" : " off"), textContent: notes.get(m.id) || (chosen.has(m.id) ? "Will be added" : "Will be removed") }));
+      const more = el("details", {}, el("summary", { textContent: "What it adds" }), el("p", { textContent: m.description }));
+      more.dataset.id = m.id; more.open = open.has(m.id);
+      if (m.adds.length) more.append(el("ul", {}, ...m.adds.map(a => el("li", { textContent: a }))));
+      const body = el("div", {}, head, el("p", { textContent: m.summary }));
+      const needs = [...m.requires.map(r => byId(r).name), ...m.needs];
+      if (needs.length) body.append(el("p", { className: "needs", textContent: `Needs: ${needs.join("; ")}` }));
+      body.append(more);
+      rows.append(el("div", { className: "module" }, el("div", { className: "lever-cell" }, lever), body));
+    }
+    box.append(rows); tiers.append(box);
+  }
+  tiers.append(el("section", { className: "panel" }, el("h2", { textContent: "Always on" }),
+    el("ul", { className: "core" }, ...data.modules.filter(m => !m.removable).map(m => el("li", {}, el("strong", { textContent: m.name }), el("span", { className: "muted", textContent: m.summary }))))));
+
+  const added = [...chosen].filter(id => !now.has(id)), removed = [...now].filter(id => !chosen.has(id));
+  $("dock").hidden = !added.length && !removed.length;
+  $("summary").textContent = [added.length ? `Adding ${names(added)}.` : "", removed.length ? `Removing ${names(removed)}. Settings and saved data are kept.` : ""].filter(Boolean).join(" ");
+  const picks = data.modules.filter(m => m.removable && chosen.has(m.id)).map(m => m.id);
+  $("planBox").hidden = data.writes_enabled; $("save").hidden = !data.writes_enabled;
+  if (!data.writes_enabled) {
+    $("summary").textContent += " Saving from the browser is switched off on this NAS. Run this in TruePanel's folder instead:";
+    $("planCommand").textContent = `sudo bin/truepanel modules set ${picks.join(" ")}`.trim();
+  }
+  $("legacy").hidden = !data.legacy;
+  $("restart").hidden = !data.restart_needed;
+  $("restartCommand").textContent = data.restart_command;
+  if (focus && $(focus)) $(focus).focus({ preventScroll: true });
+}
+
+async function load() {
+  try {
+    const r = await fetch("/api/v1/modules", { cache: "no-store" });
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    data = await r.json(); chosen = saved(); notes.clear(); draw();
+  } catch (error) {
+    $("tiers").replaceChildren(el("section", { className: "panel stack" }, el("h2", { textContent: "Can't reach TruePanel" }), el("p", { textContent: `The module list didn't load (${error.message}). Check that Mission Control is running, then reload this page.` })));
+  }
+}
+$("undo").addEventListener("click", () => { chosen = saved(); notes.clear(); $("error").hidden = true; draw(); });
+$("save").addEventListener("click", async () => {
+  $("save").disabled = true; $("error").hidden = true;
+  try {
+    const r = await fetch("/api/v1/modules", { method: "POST", headers: { "Content-Type": "application/json", "X-TruePanel-Intent": "change-modules" },
+      body: JSON.stringify({ installed: data.modules.filter(m => m.removable && chosen.has(m.id)).map(m => m.id) }) });
+    const answer = await r.json();
+    if (!r.ok) throw new Error(answer.message || `HTTP ${r.status}`);
+    await load(); window.scrollTo({ top: 0 });
+  } catch (error) {
+    $("error").textContent = `Not saved. ${error.message}`; $("error").hidden = false;
+  } finally { $("save").disabled = false; }
+});
+document.addEventListener("click", async event => {
+  const id = event.target.dataset && event.target.dataset.copy; if (!id) return;
+  const text = $(id).textContent, key = event.target;
+  try { await navigator.clipboard.writeText(text); key.textContent = "Copied"; }
+  catch (error) { const range = document.createRange(); range.selectNodeContents($(id)); const s = getSelection(); s.removeAllRanges(); s.addRange(range); key.textContent = "Selected"; }
+  setTimeout(() => { key.textContent = "Copy"; }, 1800);
+});
+load();
+</script>
+</body>
+</html>
