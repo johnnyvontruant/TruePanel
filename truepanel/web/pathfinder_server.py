@@ -77,6 +77,11 @@ _THEME_TOGGLE_SYNC_TAG = (
     _THEME_TOGGLE_SYNC_MARKER
     + b'\n<script src="/theme-toggle-sync.js" defer></script>\n'
 )
+_INSTRUMENTS_MARKER = b"<!-- truepanel-flightdeck-instruments -->"
+_INSTRUMENTS_TAG = (
+    _INSTRUMENTS_MARKER
+    + b'\n<script src="/flightdeck-instruments.js" defer></script>\n'
+)
 _FLIGHTDECK_SKIN_SCRIPT = "flightdeck-skin.js"
 _FLIGHTDECK_SKIN_MARKER = b"<!-- truepanel-flightdeck-skin -->"
 _FLIGHTDECK_SKIN_TAG = (
@@ -119,6 +124,9 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
             return
         if parsed.path == "/faceplate.css":
             self._static_file("faceplate.css", "text/css; charset=utf-8")
+            return
+        if parsed.path == "/flightdeck-instruments.js":
+            self._static_script("flightdeck-instruments.js", "instruments_unavailable")
             return
         if parsed.path == "/page-theme.js":
             self._static_script("page-theme.js", "page_theme_unavailable")
@@ -230,6 +238,8 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
             tags += _THEME_TOGGLE_SYNC_TAG
         if b"<!-- truepanel-flight-logs -->" not in body:
             tags += _FLIGHT_LOGS_TAG
+        if _INSTRUMENTS_MARKER not in body:
+            tags += _INSTRUMENTS_TAG
         # The skin goes last so its stylesheet lands after every companion's.
         if _FLIGHTDECK_SKIN_MARKER not in body:
             tags += _FLIGHTDECK_SKIN_TAG

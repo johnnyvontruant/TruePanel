@@ -113,6 +113,15 @@ theme bootstrap script are unchanged. The skin only relabels the toggle as
   become dark glass displays set into the panel. The kicker is amber or red,
   the text is white, and the actions are cyan.
 
+- **Gauges** (`flightdeck-instruments.js`): the amber arc is caution and the
+  red arc is warning. The hottest-drive limits match the health monitor (45 and
+  50 °C). CPU has no red line, because a busy processor isn't a fault. A
+  missing reading shows a NO DATA flag, never a needle resting on zero.
+- **Drive trays:** the light is dark when the drive is fine, amber for
+  "check", red for a fault or missing drive, and cyan while a bay is being
+  identified. The state itself still comes from the bay strip, which never
+  guesses which drive is which.
+
 ## How it is built
 
 - `truepanel/web/static/flightdeck-skin.js` holds everything. Pathfinder
@@ -143,11 +152,11 @@ The skin ships in phases. Each phase is its own PR.
 1. **Foundation (this PR):** tokens, materials, fonts, screws, keys,
    annunciators, masters, Day/Night lighting, LCD BACK/NEXT/EJECT, fault
    displays.
-2. **Dial instruments:** CPU, memory, hottest drive and network as round
-   gauges with caution bands and red lines. The fan gauge gets a magenta
-   target bug.
-3. **Drive chassis:** the bay mirror drawn as the TVS-671's six trays on a
-   dark chassis, with LED and status chip per bay.
+2. **Dial instruments (done):** CPU, memory, hottest drive and network as
+   round gauges with caution bands and red lines. Still to come: a fan gauge
+   with a magenta target bug, which needs a target RPM to point at.
+3. **Drive chassis (done):** the bay mirror drawn as the TVS-671's six trays
+   on a dark chassis, with light, temperature and status chip per bay.
 4. **Cooling selector:** the fan profile as a rotary knob, with
    **AFTERBURNERS** behind warning stripes.
 5. **Glareshield layout:** master lights and annunciators in one strip

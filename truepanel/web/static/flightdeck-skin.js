@@ -537,6 +537,7 @@ ${S} a.ff-primary,${S} button.ff-primary{
   font-family:var(--fd-placard)!important;font-weight:700!important;font-size:1.05rem!important;
   letter-spacing:.1em;text-transform:uppercase;box-shadow:0 3px 0 #14798A!important;
 }
+${S} button.ff-link{padding-inline:1.2rem!important}
 ${S} #tpRecordsDeck a,${S} #tpRecordsDeck button{padding:.6rem 1.3rem!important}
 ${S} .ff-step{border:0!important;border-radius:8px!important;background:var(--fd-well)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.14)}
 ${S} .ff-step.ff-open{background:var(--fd-sel-bg)!important;box-shadow:inset 0 0 0 1.5px var(--fd-sel)!important}
@@ -595,7 +596,7 @@ ${wear ? WEAR_CSS : ""}`;
   function wearPanel(panel) {
     if (!wear || panel.dataset.fdWorn) return;
     const heading = panel.querySelector("h2, h3");
-    const seed = panel.id || (heading && heading.textContent) || panel.classList[0] || "panel";
+    const seed = panel.id || (heading && heading.textContent) || panel.className + Array.prototype.indexOf.call(panel.parentElement.children, panel);
     const rand = seeded(seed);
     const pick = (count) => Math.floor(rand() * count);
     const images = [];

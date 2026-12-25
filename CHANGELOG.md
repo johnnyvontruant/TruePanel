@@ -32,6 +32,10 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Flightdeck instruments. CPU, memory, hottest drive and network are now
+  round gauges with caution and warning arcs, and the drive bays are drawn as
+  the six trays on the front of the NAS, each with its light, temperature and
+  status. The System Resources card is replaced by the gauges in this skin.
 - Phone Alerts, an optional module. Faults are sent to your phone through
   ntfy (free, no account) with what's wrong, what it affects and the first
   step. One message per fault, one when it's fixed, quiet hours that
