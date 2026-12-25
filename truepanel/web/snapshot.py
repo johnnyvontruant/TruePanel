@@ -48,6 +48,8 @@ from truepanel.lifeline import (
     ReplacementCandidateProvider,
     service_profile_for_config,
 )
+from truepanel.loadmaster import load_settings as load_loadmaster_settings
+from truepanel.loadmaster.link import read_status as read_loadmaster_status
 from truepanel.modules import ModuleSelection, selection_from_config
 
 from . import snapshot_base as _base
@@ -345,6 +347,48 @@ class SnapshotService(_base.SnapshotService):
 
         return payload
 
+    def _waiting_for_usb(self) -> dict[str, Any] | None:
+        """Files Loadmaster hasn't copied to a USB drive yet, however old.
+
+        ``None`` when Loadmaster isn't in use. ``tracked`` is False when it
+        can't say (not running, or no drive has completed a first sync), so
+        nothing downstream mistakes "unknown" for "all backed up".
+        """
+
+        unknown = {"tracked": False, "files": 0, "bytes": 0, "drives": []}
+        try:
+            settings = load_loadmaster_settings(getattr(self, "config", None) or {})
+            if settings is None:
+                return None
+            status = read_loadmaster_status(settings.status_path)
+        except (OSError, RuntimeError, TypeError, ValueError, AttributeError):
+            return unknown
+        if not status.get("available"):
+            return unknown
+        drives = []
+        unsynced = []
+        for drive in _safe_list(status.get("drives")):
+            drive = _safe_dict(drive)
+            if drive.get("error") or drive.get("pending_files") is None:
+                unsynced.append(str(drive.get("name") or ""))
+                continue
+            drives.append(
+                {
+                    "name": str(drive.get("name") or ""),
+                    "files": int(drive["pending_files"]),
+                    "bytes": int(drive.get("pending_bytes") or 0),
+                    "waiting": _safe_list(drive.get("waiting"))[:200],
+                }
+            )
+        return {
+            "tracked": bool(drives),
+            "files": sum(d["files"] for d in drives),
+            "bytes": sum(d["bytes"] for d in drives),
+            "drives": [d for d in drives if d["files"]],
+            "unknown_drives": unsynced,
+            "checked": status.get("waiting_checked"),
+        }
+
     def _with_cargo_bay(
         self,
         payload: dict[str, Any],
@@ -352,7 +396,11 @@ class SnapshotService(_base.SnapshotService):
         result = dict(payload)
         modules = self._modules()
         if modules.is_installed("cargo_bay"):
-            result["cargo_bay"] = self._cargo_bay_payload()
+            cargo = self._cargo_bay_payload()
+            waiting = self._waiting_for_usb()
+            if waiting is not None:
+                cargo = {**cargo, "waiting": waiting}
+            result["cargo_bay"] = cargo
         if not modules.is_installed("vpn_status"):
             return result
 

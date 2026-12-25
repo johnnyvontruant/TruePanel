@@ -1013,6 +1013,10 @@ footer{text-align:center;color:var(--muted);padding:2.5rem 1rem 3rem;font-size:.
   <tbody id="lmDrives"></tbody></table>
 </details>
 <details class="lm-section">
+  <summary id="lmWaitingTitle">Waiting to be copied</summary>
+  <ul class="lm-list" id="lmWaiting"></ul>
+</details>
+<details class="lm-section">
   <summary>Activity</summary>
   <ul class="lm-list" id="lmActivity"></ul>
 </details>
@@ -1072,6 +1076,12 @@ function render(s){
     const warn=h.status==="FAILED"||(d.full_in_days!=null&&d.full_in_days<60);
     for(const v of[d.name+(s.drive&&s.drive.name===d.name?" (plugged in)":""),ago(d.last_sync),spaceText,healthText,d.error?d.error:(d.last_sync?files(d.pending_files,d.pending_bytes):"First sync pending")]){const td=document.createElement("td");td.textContent=v;tr.append(td)}
     if(warn)tr.classList.add("warn");rows.append(tr)}
+  const wait=$("lmWaiting");wait.replaceChildren();let waitFiles=0,waitBytes=0;
+  for(const d of s.drives||[]){waitFiles+=Number(d.pending_files)||0;waitBytes+=Number(d.pending_bytes)||0;
+    for(const f of d.waiting||[])wait.append(li(d.name,f.path,bytes(f.size)))
+    const more=(Number(d.pending_files)||0)-(d.waiting||[]).length;if(more>0)wait.append(li(d.name,`…and ${more} more`,""))}
+  if(!wait.children.length)wait.append(li("","Nothing is waiting. Everything on the NAS is on its USB drive.",""));
+  $("lmWaitingTitle").textContent=`Waiting to be copied (${files(waitFiles,waitBytes)})`+(s.waiting_checked?` · checked ${ago(s.waiting_checked)}`:"");
   const act=$("lmActivity");act.replaceChildren();
   for(const e of(s.activity||[]).slice(0,25)){const when=new Date(e.time*1000).toLocaleString([], {month:"short",day:"numeric",hour:"numeric",minute:"2-digit"});
     const text=e.kind==="run"?`${e.drive}: ${String(e.state).toLowerCase()}${e.reason?" — "+e.reason:""}`:e.kind==="moved"?`${e.drive}: ${OPS[e.op]||e.op} ${e.path}`:[e.title||e.path||"",e.drive?`(${e.drive})`:"",e.detail?`— ${e.detail}`:""].join(" ").trim()||e.drive||"";
@@ -3878,6 +3888,27 @@ function renderCargoBay(cargo){
             ` • ${Number(backup.verified)||0} of ${
                 Number(backup.total)||0
             } recent arrivals backup verified`;
+    }
+
+    // Arrivals leave the "last ${windowHours}h" list with age. Files still
+    // waiting for a USB drive must not, so they are reported separately.
+    const waiting=(
+        payload.waiting&&typeof payload.waiting==="object"
+    )?payload.waiting:{};
+
+    if(waiting.tracked===true&&Number(waiting.files)>0){
+        const waitingText=`${waiting.files} file${
+            Number(waiting.files)===1?"":"s"
+        } (${(Number(waiting.bytes)/1e9).toFixed(1)} GB) waiting for USB backup`;
+
+        summaryText+=` • ${waitingText}`;
+
+        if(total===0&&downloadReview===0&&state!=="UNAVAILABLE"){
+            primary=waitingText;
+            tertiary=(waiting.drives||[]).map(
+                drive=>`Plug in ${drive.name}`
+            ).slice(0,2).join(" • ");
+        }
     }
 
     if(q("cargoGlancePrimary")){

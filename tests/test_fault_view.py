@@ -360,6 +360,25 @@ def test_a_drive_is_not_called_a_replacement_when_the_old_serial_is_unknown():
     assert not any(step["done"] for step in _build_model(payload)["steps"])
 
 
+def test_backup_is_only_called_current_when_that_is_known():
+    payload = _fixture()
+    payload["cargo_bay"] = {"backup": {"tracking": False, "items": []}}
+    unknown = _build_model(payload)
+    assert "can't tell" in unknown["steps"][1]["body"]
+    assert not any("up to date" in item["text"] for item in unknown["protecting"])
+
+    payload["cargo_bay"]["waiting"] = {
+        "tracked": True, "files": 14, "bytes": 52_000_000_000,
+        "drives": [{"name": "TV A-M", "files": 14, "bytes": 52_000_000_000}],
+        "unknown_drives": [],
+    }
+    waiting = _build_model(payload)["steps"][1]["body"]
+    assert "14 new items (52 GB)" in waiting and "TV A-M" in waiting
+
+    payload["cargo_bay"]["waiting"].update(files=0, drives=[])
+    assert "up to date" in _build_model(payload)["steps"][1]["body"]
+
+
 def test_all_clear_without_active_guidance():
     payload = _fixture()
     payload["operator_guidance"] = []

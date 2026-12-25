@@ -220,6 +220,16 @@ function healthyPeers(payload,failed){
 }
 
 function backupStatus(payload){
+    // Loadmaster's own list has no time limit, so it wins when available.
+    const usb=obj(obj(payload.cargo_bay).waiting);
+    if(usb.tracked===true){
+        return {
+            known:!list(usb.unknown_drives).length,
+            waiting:num(usb.files),
+            bytes:num(usb.bytes),
+            drives:list(usb.drives).map(d=>String(obj(d).name||"")).filter(Boolean),
+        };
+    }
     const backup=obj(obj(payload.cargo_bay).backup);
     const waiting=list(backup.items).filter(item=>item&&item.state==="AWAITING");
     const bytes=waiting.reduce((sum,item)=>sum+num(item.size_bytes),0);
@@ -228,7 +238,7 @@ function backupStatus(payload){
         const parts=String(item.current_path||"").split("/");
         if(parts.length>4) drives.add(parts[4]);
     }
-    return {waiting:waiting.length,bytes,drives:[...drives]};
+    return {known:backup.tracking===true&&backup.state!=="INVALID",waiting:waiting.length,bytes,drives:[...drives]};
 }
 
 function loadTicks(incident){
@@ -281,7 +291,9 @@ function driveSteps(payload,failed,checklist,ticks){
     };
     const backupBody=backup.waiting
         ?`Load Master has ${backup.waiting} new item${backup.waiting===1?"":"s"} (${gigabytes(backup.bytes)}) that ${backup.waiting===1?"isn't":"aren't"} on a USB drive yet${backup.drives.length?`. Plug in ${backup.drives.join(" and ")} and press Copy on the front of the NAS`:""}. Then confirm here.`
-        :"Your Load Master USB copies are up to date. Confirm here once you've checked any other backups you rely on.";
+        :backup.known
+            ?"Your Load Master USB copies are up to date. Confirm here once you've checked any other backups you rely on."
+            :"TruePanel can't tell whether your backup is current. Check it yourself before you touch a drive, then confirm here.";
     const steps=[
         {key:"hands_off",when:"Now",title:"Leave every other drive where it is",
             body:failed.redundancy===0
@@ -406,7 +418,7 @@ function buildModel(payload){
         const protecting=[];
         if(peers.count) protecting.push({ok:peers.clean,text:`The other ${peers.count} drive${peers.count===1?" is":"s are"} ${peers.clean?"healthy":"online"}${peers.clean?": no errors":""}${peers.range?`, ${peers.range}`:""}.`});
         if(scrub) protecting.push({ok:scrub.errors===0,text:scrub.errors===0?`Last full health check (${scrub.date}) found no damaged files.`:`Last full health check (${scrub.date}) found ${scrub.errors} problem${scrub.errors===1?"":"s"}.`});
-        protecting.push({ok:true,text:backup.waiting?`Load Master keeps copies on your USB drives. ${backup.waiting} new item${backup.waiting===1?"":"s"} (${gigabytes(backup.bytes)}) ${backup.waiting===1?"is":"are"} waiting to be copied.`:"Load Master's USB copies are up to date."});
+        protecting.push({ok:backup.known||!!backup.waiting,text:backup.waiting?`Load Master keeps copies on your USB drives. ${backup.waiting} new item${backup.waiting===1?"":"s"} (${gigabytes(backup.bytes)}) ${backup.waiting===1?"is":"are"} waiting to be copied.`:backup.known?"Load Master's USB copies are up to date.":"TruePanel can't tell whether your USB copies are current. Check before you touch a drive."});
         const avoid=failed.redundancy===0
             ?`Don't remove any other drive. If a second drive fails before this one is replaced, the ${failed.pool||"affected"} storage would be lost.`
             :"Don't remove more than one drive at a time.";
@@ -519,7 +531,7 @@ function allClear(payload,state){
     const tiles=[];
     if(devices.length) tiles.push({label:"Drives",value:`${online} of ${devices.length} healthy`,ok:online===devices.length});
     if(cooling) tiles.push({label:"Cooling",value:cooling==="NOMINAL"?"Normal":"Check",ok:cooling==="NOMINAL"});
-    tiles.push({label:"USB backups",value:backup.waiting?`${backup.waiting} waiting`:"Up to date",ok:!backup.waiting});
+    tiles.push({label:"USB backups",value:backup.waiting?`${backup.waiting} waiting`:backup.known?"Up to date":"Not tracked",ok:!backup.waiting});
     if(apps.length) tiles.push({label:"Apps",value:`${running} running`,ok:running===apps.length});
     const nominal=state==="NOMINAL";
     return {

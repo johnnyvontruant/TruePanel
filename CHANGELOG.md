@@ -11,6 +11,15 @@ new install can start with the core and add only what fits the NAS.
 
 ### Fixed
 
+- Downloads that arrived while you were away no longer vanish from the
+  dashboard. Cargo Bay only listed the last 24 hours, so anything older
+  dropped off whether or not it had reached a USB drive. Loadmaster now
+  lists every file waiting to be copied, however old, and Cargo Bay shows
+  the same count and which drives to plug in.
+- An unexpected error can no longer stop Loadmaster noticing arrivals until
+  the next restart. The page shows when the list was last checked.
+- The drive-failure guide no longer says USB copies are "up to date" when
+  TruePanel can't actually tell.
 - A drive that was wearing out while its pool was still online showed every
   repair step as already confirmed, including "swap the drive" and
   "rebuild". Steps now complete only once the old drive has been replaced or
