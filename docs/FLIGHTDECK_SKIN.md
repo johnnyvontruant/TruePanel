@@ -52,6 +52,27 @@ the full-strength colors are used.
 | Recessed well | Inputs, instrument boxes, drawers | `--fd-well` |
 | Glass display | Fault advisory, fault hero | `--fd-glass`, `--fd-glass-*` |
 
+## Wear
+
+A panel that has done some flying: paint chipped at the corners and edges,
+rings and slips where a screwdriver has been, faint scratches, and polish on
+the LCD keys.
+
+| Level | Look | Turn on |
+|---|---|---|
+| New | Factory fresh, no marks | `/?wear=new` |
+| **Used** (default) | A few chips and driver marks | `/?wear=used` |
+| Veteran | Every corner chipped, heavier scratches | `/?wear=veteran` |
+
+The choice is remembered per browser, like `?skin=`.
+
+- Marks are background layers, so they sit under text and never block a click.
+- They use neutral metal and shadow tones only. Amber and red still always
+  mean caution and warning.
+- Annunciators, master lights and glass fault displays stay clean.
+- Marks are seeded from each panel's name, so a panel keeps the same scars on
+  every visit. The artwork is generated SVG; there are no image files.
+
 ## Type
 
 | Role | Font | Notes |
@@ -112,6 +133,7 @@ theme bootstrap script are unchanged. The skin only relabels the toggle as
 |---|---|
 | Classic look in one browser | Open `/?skin=classic` (remembered in localStorage) |
 | Flightdeck back on | Open `/?skin=flightdeck` |
+| No wear marks in one browser | Open `/?wear=new` |
 | Remove for everyone | Revert the PR, or delete the `_FLIGHTDECK_SKIN_*` injection in `pathfinder_server.py` |
 
 ## Roadmap
