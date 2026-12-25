@@ -26,6 +26,7 @@ from truepanel.config.sections import write_section
 from truepanel.flight_logs import recent as recent_flight_logs
 from truepanel.guidance.checklist import checklists_for_guidance
 from truepanel.guidance.sessions import RecoverySessionStore
+from truepanel.logbook import Logbook
 from truepanel.modules import selection_from_config
 from truepanel.modules import api as _modules_api
 from truepanel.modules import web as _modules_web
@@ -92,7 +93,7 @@ _FLIGHTDECK_SKIN_TAG = (
 # so the dashboard renders the same on a LAN or Tailscale with no internet.
 _FONT_DIR = STATIC_DIR / "fonts"
 # Stand-alone pages and the stylesheet they share.
-_PAGES = {"/modules": "modules.html", "/alerts": "alerts.html"}
+_PAGES = {"/modules": "modules.html", "/alerts": "alerts.html", "/logbook": "logbook.html"}
 _MODULES_PATH = "/api/v1/modules"
 _MODULES_INTENT = "change-modules"
 _ALERTS_PATH = "/api/v1/phone-alerts"
@@ -139,6 +140,16 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
                     writes_enabled=self.server.allow_config_writes,
                 )
             )
+            return
+        if parsed.path == "/api/v1/logbook":
+            try:
+                month = parse_qs(parsed.query).get("month", [None])[0]
+                self._json(self.server.logbook.month(month))
+            except ValueError as error:
+                self._json(
+                    {"error": "invalid_month", "message": str(error)},
+                    status=HTTPStatus.BAD_REQUEST,
+                )
             return
         if parsed.path == _ALERTS_PATH:
             self._json(
@@ -622,6 +633,12 @@ class MissionControlServer(_server.MissionControlServer):
 
                 aegis_reliability = AegisReliabilityEngine()
             self.aegis_reliability = aegis_reliability
+        self.logbook = None
+        if self.module_selection.is_installed("logbook"):
+            self.logbook = Logbook(
+                getattr(self.snapshot_service, "config", None),
+                bay_map=lambda: self.bay_mirror_provider.device_bay_map(),
+            )
         self.phone_alerts = None
         self.last_alert_test = float("-inf")
         if self.module_selection.is_installed("phone_alerts"):
@@ -637,11 +654,14 @@ class MissionControlServer(_server.MissionControlServer):
         """Start work that carries on between page views."""
         if self.phone_alerts is not None:
             self.phone_alerts.start()
+        if self.logbook is not None:
+            self.logbook.start()
 
     def server_close(self):
-        alerts = getattr(self, "phone_alerts", None)
-        if alerts is not None:
-            alerts.stop()
+        for name in ("phone_alerts", "logbook"):
+            worker = getattr(self, name, None)
+            if worker is not None:
+                worker.stop()
         super().server_close()
 
 

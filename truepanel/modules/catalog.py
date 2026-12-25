@@ -307,6 +307,25 @@ CATALOG: tuple[Module, ...] = (
         adds=("CURRENT ACTIVITY panel in Mission Control",),
         packages=("activity",),
     ),
+    Module(
+        id="logbook",
+        name="Monthly Logbook",
+        tier=RECOMMENDED,
+        version="1.0.0",
+        summary="A one-page record of each month that you can print.",
+        description=(
+            "Writes up each month: how long TruePanel was watching, any "
+            "alerts, the hottest drive, storage growth and USB backups. "
+            "Daily records are kept for three years, long after the detailed "
+            "readings are gone."
+        ),
+        adds=(
+            "Logbook page, linked at the bottom of Mission Control",
+            "One small record per day, kept for three years",
+        ),
+        packages=("logbook",),
+        setup_path="/logbook",
+    ),
     # -------------------------------------------------------- optional
     Module(
         id="phone_alerts",

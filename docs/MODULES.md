@@ -61,6 +61,7 @@ Run these from the TruePanel install folder, the same way as other
 | `oracle`: Drift Detection | Learns normal readings and flags slow drift | |
 | `reliability`: Reliability Intelligence | AEGIS probable cause, SENTINEL Flight Director, Watchtower | `oracle` |
 | `lcd_history`: LCD History Pages | Trend graphs on the LCD | |
+| `logbook`: Monthly Logbook | A printable one-page record of each month ([docs](LOGBOOK.md)) | |
 | `observatory`: Current Activity | What the NAS is busy doing right now | |
 
 ### Optional

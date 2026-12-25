@@ -32,6 +32,11 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Monthly Logbook (`/logbook`). One printable page per month: time watched,
+  alerts, hottest drive, storage growth, USB backups and a daily temperature
+  chart. TruePanel now keeps one small record per day for three years, so a
+  month can be written up long after the detailed readings are deleted. See
+  `docs/LOGBOOK.md`.
 - Flightdeck instruments. CPU, memory, hottest drive and network are now
   round gauges with caution and warning arcs, and the drive bays are drawn as
   the six trays on the front of the NAS, each with its light, temperature and

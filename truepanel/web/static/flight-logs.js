@@ -64,12 +64,16 @@
     entries.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;max-height:44vh;overflow:auto";
     panel.append(heading, controls, status, entries);
     deck.prepend(open);
-    if (!document.getElementById("tpModulesLink")) {
+    for (const [id, href, text] of [
+      ["tpLogbookLink", "/logbook", "Logbook"],
+      ["tpModulesLink", "/modules", "Modules"],
+    ]) {
+      if (document.getElementById(id)) continue;
       const link = document.createElement("a");
-      link.id = "tpModulesLink";
+      link.id = id;
       link.className = "button-link";
-      link.href = "/modules";
-      link.textContent = "Modules";
+      link.href = href;
+      link.textContent = text;
       deck.append(link);
     }
     document.body.append(panel);
