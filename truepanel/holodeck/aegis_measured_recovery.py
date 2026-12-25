@@ -48,16 +48,81 @@ def replay_synthetic_cooling(rows: Sequence[Mapping[str, float]]) -> dict:
     ):
         raise ValueError("expected 12–600 complete finite synthetic telemetry samples")
 
+    return _replay(rows)
+
+
+def replay_timed_cooling(rows: Sequence[Mapping[str, object]]) -> dict:
+    """Replay explicitly timed synthetic samples without filling missing slots."""
+    if not 12 <= len(rows) <= 600:
+        raise ValueError("expected 12–600 timed cooling rows")
+    ticks = []
+    payloads = []
+    for envelope in rows:
+        if not isinstance(envelope, Mapping) or set(envelope) != {"tick", "metrics"}:
+            raise ValueError("expected a tick and metrics")
+        tick, metrics = envelope["tick"], envelope["metrics"]
+        if (
+            type(tick) is not int
+            or not 0 <= tick < 86400
+            or (ticks and tick <= ticks[-1])
+        ):
+            raise ValueError("ticks must increase strictly within one synthetic day")
+        if (
+            not isinstance(metrics, Mapping)
+            or set(metrics) - set(_KEYS)
+            or any(
+                value is not None
+                and (type(value) not in (int, float) or not -1e12 <= value <= 1e12)
+                for value in metrics.values()
+            )
+        ):
+            raise ValueError("invalid synthetic cooling metrics")
+        ticks.append(tick)
+        payloads.append(dict(metrics))
+    return _replay(payloads, ticks=ticks)
+
+
+def _replay(rows, *, ticks=None) -> dict:
     oracle = OracleEngine()
     detection = threshold = None
     independent_codes: set[str] = set()
     evidence = []
     streak = 0
     previous = diagnosis = None
-    guardrails = {key: rows[0][key] for key in _KEYS[-2:]}
+    guardrails = {}
     stable = True
     criteria: dict = {}
-    for index, row in enumerate(rows):
+    gaps = []
+    for position, row in enumerate(rows):
+        index = ticks[position] if ticks is not None else position
+        for key in _KEYS[-2:]:
+            value = row.get(key)
+            if value is not None:
+                stable = stable and guardrails.setdefault(key, value) == value
+        if ticks is not None:
+            missing = [key for key in _KEYS if row.get(key) is None]
+            skipped = index - ticks[position - 1] - 1 if position else 0
+            if skipped or missing:
+                gap = {
+                    "tick": index,
+                    "skipped_ticks": skipped,
+                    "missing_signals": missing,
+                }
+                gaps.append(gap)
+                oracle = OracleEngine()
+                streak = 0
+                evidence.append(
+                    BlackBoxFrame.capture(
+                        captured_at=float(index),
+                        sequence=len(evidence),
+                        telemetry=dict(row),
+                        mission_control={"reliability": {"evidence_gap": gap}},
+                    ).as_dict()
+                )
+            if missing:
+                criteria = {}
+                previous = row
+                continue
         faults = ("fan.rpm",) if row["fan.rpm"] <= 300 else ()
         outlook = oracle.observe(
             timestamp=float(index), metrics=dict(row), hard_faults=faults
@@ -73,7 +138,6 @@ def replay_synthetic_cooling(rows: Sequence[Mapping[str, float]]) -> dict:
             if active
         ]
         independent_codes.update(raw)
-        stable = stable and all(row[key] == value for key, value in guardrails.items())
         if incident and incident["incident_id"] == _CAUSE and detection is None:
             detection, diagnosis = index, incident
             evidence.append(
@@ -122,7 +186,7 @@ def replay_synthetic_cooling(rows: Sequence[Mapping[str, float]]) -> dict:
     if diagnosis is not None and previous is not None:
         evidence.append(
             BlackBoxFrame.capture(
-                captured_at=float(len(rows) - 1),
+                captured_at=float(ticks[-1] if ticks is not None else len(rows) - 1),
                 sequence=len(evidence),
                 telemetry=dict(previous),
                 mission_control={
@@ -130,8 +194,15 @@ def replay_synthetic_cooling(rows: Sequence[Mapping[str, float]]) -> dict:
                 },
             ).as_dict()
         )
-    return {
-        "recording_sha256": canonical_sha256(list(rows)),
+    result = {
+        "recording_sha256": canonical_sha256(
+            list(rows)
+            if ticks is None
+            else [
+                {"tick": tick, "metrics": row}
+                for tick, row in zip(ticks, rows, strict=True)
+            ]
+        ),
         "sample_count": len(rows),
         "first_correlated_sample": detection,
         "first_threshold_sample": threshold,
@@ -147,11 +218,16 @@ def replay_synthetic_cooling(rows: Sequence[Mapping[str, float]]) -> dict:
         if verified
         else "HOLD"
         if diagnosis
+        else "INDETERMINATE"
+        if gaps
         else "NO_SHARED_CAUSE",
         "black_box_frames": evidence,
         "field_eligible": False,
         "control_authority": False,
     }
+    if ticks is not None:
+        result["evidence_gaps"] = gaps
+    return result
 
 
 def measured_recovery_report() -> dict:

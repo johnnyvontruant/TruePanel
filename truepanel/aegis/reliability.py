@@ -172,7 +172,9 @@ class AegisReliabilityEngine:
             run_temperature_blind_spot_checkride,
         )
         from truepanel.holodeck.aegis_measured_recovery import measured_recovery_summary
+        from truepanel.holodeck.aegis_cooling_evidence_gaps import cooling_evidence_gap_summary
 
+        self.cooling_evidence_gap = deepcopy(cooling_evidence_gap_summary())
         self.measured_recovery = deepcopy(measured_recovery_summary())
         temperature_evidence = run_temperature_blind_spot_checkride()
         self.temperature_coverage_appraisal = appraise_temperature_coverage(
@@ -608,6 +610,7 @@ class AegisReliabilityEngine:
             },
             "coverage_matrix": self.matrix,
             "measured_recovery": self.measured_recovery,
+            "cooling_evidence_gap": self.cooling_evidence_gap,
             "coverage_candidate": self.temperature_coverage_candidate,
             "coverage_appraisal": self.temperature_coverage_appraisal,
             "coverage_development_acceptance": self.temperature_development_acceptance,

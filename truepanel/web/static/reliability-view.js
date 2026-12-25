@@ -148,6 +148,8 @@ function render(view,payload){
     const incident=reliability?.active_incident||null;
     const matrix=reliability?.coverage_matrix||{};
     const measured=reliability?.measured_recovery;
+    const evidenceGap=reliability?.cooling_evidence_gap;
+    const evidenceGapPanel=evidenceGap?.simulation===true?`<details class="ag-coverage ag-cooling-evidence-gap"><summary>Recovery With Missing Evidence <span>LAB ONLY · ${esc(evidenceGap.held_verdict)}</span></summary><div class="ag-evidence-metric"><p>Missing in this replay: ${esc((evidenceGap.missing_signals||[]).join(", "))}. No reading was invented.</p><p>After the gap: ${esc(evidenceGap.hold_streak)} of ${esc(evidenceGap.required_streak)} required consecutive samples. With fresh evidence: ${esc(evidenceGap.recovery_streak)} of ${esc(evidenceGap.required_streak)} · ${esc(evidenceGap.recovery_verdict)}.</p><p>Safest next action: verify the telemetry feed before declaring recovery. This lab result is not a host diagnosis.</p></div></details>`:"";
     const measuredIncident=measured?.incident;
     const measuredPanel=measured?.simulation===true?`<details class="ag-coverage ag-measured-recovery"><summary>Measured Recovery Replay <span>LAB ONLY · ${esc(measured.verification)}</span></summary><div class="ag-evidence-metric"><p>Historical synthetic fixture, not the active host incident.</p><p>Likely cause: ${esc(measuredIncident?.likely_cause||"No matched cause")} · Rule confidence: ${esc(measuredIncident?.confidence??"unknown")}</p><p>Supporting signals: ${esc((measuredIncident?.supporting_signals||[]).map(signal=>signal.signal).join(", "))}</p><p>Detection lead: ${esc(measured.lead_samples??"not measured")} samples</p><p>Safest next action: keep this result in the lab; obtain an opted-in recording for independent review.</p><p>Coverage gaps: ${esc((measured.gaps||[]).join("; "))}</p></div></details>`:"";
     const coverageCandidate=reliability?.coverage_candidate||{};
@@ -368,6 +370,7 @@ function render(view,payload){
         ${fulcioClaimOraclePanel}
         ${recoveryRehearsalReceiptPanel}
         ${measuredPanel}
+        ${evidenceGapPanel}
         ${detectorResultPanel}
         <details class="ag-coverage ag-evidence"><summary>Evidence Promotion Gate <span>${evidenceGate?.eligible_for_field_validation?"field candidate":`${Number(evidenceGate?.gaps?.length||0)} holds`}</span></summary>${evidenceGateRows(evidenceGate)}</details>
         <details class="ag-coverage ag-field-workflow"><summary>Field Evidence Workflow <span>${esc(title(fieldWorkflow?.state||"not started"))}</span></summary>${fieldWorkflowRows(fieldWorkflow)}</details>
