@@ -14,6 +14,7 @@ import time
 from http import HTTPStatus
 from urllib.parse import urlparse, parse_qs
 
+from truepanel import homeassistant
 from truepanel.alerts import (
     AlertSettingsError,
     PhoneAlertService,
@@ -93,7 +94,12 @@ _FLIGHTDECK_SKIN_TAG = (
 # so the dashboard renders the same on a LAN or Tailscale with no internet.
 _FONT_DIR = STATIC_DIR / "fonts"
 # Stand-alone pages and the stylesheet they share.
-_PAGES = {"/modules": "modules.html", "/alerts": "alerts.html", "/logbook": "logbook.html"}
+_PAGES = {
+    "/modules": "modules.html",
+    "/alerts": "alerts.html",
+    "/logbook": "logbook.html",
+    "/home-assistant": "home-assistant.html",
+}
 _MODULES_PATH = "/api/v1/modules"
 _MODULES_INTENT = "change-modules"
 _ALERTS_PATH = "/api/v1/phone-alerts"
@@ -139,6 +145,26 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
                     self.server.module_selection,
                     writes_enabled=self.server.allow_config_writes,
                 )
+            )
+            return
+        if parsed.path == "/api/v1/home-assistant":
+            snapshot = self.snapshot_service.status()
+            snapshot = dict(snapshot) if isinstance(snapshot, dict) else {}
+            storage = dict(snapshot.get("storage") or {})
+            storage["temperatures"] = _server.localize_drive_readings(
+                storage.get("temperatures"), self._device_bay_map()
+            )
+            snapshot["storage"] = storage
+            self._json(homeassistant.status_payload(snapshot))
+            return
+        if parsed.path == "/api/v1/home-assistant/setup":
+            self._json(
+                {
+                    "configuration": homeassistant.configuration(
+                        self.headers.get("Host", "")
+                    ),
+                    "automation": homeassistant.AUTOMATION,
+                }
             )
             return
         if parsed.path == "/api/v1/logbook":

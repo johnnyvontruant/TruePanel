@@ -350,6 +350,25 @@ CATALOG: tuple[Module, ...] = (
         setup_path="/alerts",
     ),
     Module(
+        id="home_assistant",
+        name="Home Assistant Link",
+        tier=OPTIONAL,
+        version="1.0.0",
+        summary="Shows the NAS's health in Home Assistant.",
+        description=(
+            "Gives Home Assistant a status, a problem sensor and a few "
+            "readings, so a fault can turn a light red or show up on your "
+            "dashboard. Home Assistant can read TruePanel but can't control it."
+        ),
+        adds=(
+            "A problem sensor and seven more readings in Home Assistant",
+            "A page with the setup text ready to paste",
+        ),
+        needs=("Home Assistant on the same network",),
+        packages=("homeassistant",),
+        setup_path="/home-assistant",
+    ),
+    Module(
         id="cargo_bay",
         name="Cargo Bay",
         tier=OPTIONAL,

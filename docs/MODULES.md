@@ -69,6 +69,7 @@ Run these from the TruePanel install folder, the same way as other
 | Module | What it gives you | Requires | Needs |
 | --- | --- | --- | --- |
 | `phone_alerts`: Phone Alerts | Faults sent to your phone, with quiet hours ([docs](PHONE_ALERTS.md)) | | The free ntfy app |
+| `home_assistant`: Home Assistant Link | The NAS's health as Home Assistant sensors ([docs](HOME_ASSISTANT.md)) | | Home Assistant |
 | `cargo_bay`: Cargo Bay | Recent Sonarr/Radarr arrivals and backup status | | Sonarr and/or Radarr |
 | `loadmaster`: Loadmaster | Copy-button USB drive sync | `cargo_bay` | Labelled USB drives, a Copy button |
 | `vpn_status`: Download VPN Status | qBittorrent → Gluetun VPN connection state | | qBittorrent behind Gluetun |

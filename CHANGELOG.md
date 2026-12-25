@@ -32,6 +32,10 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Home Assistant Link, an optional module. Home Assistant can read the NAS's
+  status, a problem sensor and key readings, enough to turn a light red on a
+  fault. Read-only, with no add-on or broker needed. The setup text is ready
+  to paste at `/home-assistant`. See `docs/HOME_ASSISTANT.md`.
 - Monthly Logbook (`/logbook`). One printable page per month: time watched,
   alerts, hottest drive, storage growth, USB backups and a daily temperature
   chart. TruePanel now keeps one small record per day for three years, so a

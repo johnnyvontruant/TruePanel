@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Home Assistant · TruePanel</title>
+<script src="/page-theme.js"></script>
+<link rel="stylesheet" href="/faceplate.css">
+<style>
+main{max-width:820px}
+.stack{display:grid;gap:14px}
+ol{margin:0;padding-left:1.3rem;display:grid;gap:10px}
+pre{margin:0;max-height:340px;overflow:auto;background:var(--glass);color:var(--glass-text);border-radius:8px;padding:14px;font:400 .86rem/1.55 "Chivo Mono",ui-monospace,monospace}
+dl{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);margin:0}
+dt,dd{margin:0;padding:8px 0;border-bottom:1px solid var(--edge)}dd{font-weight:700}
+</style>
+</head>
+<body>
+<main>
+  <header class="panel bar">
+    <div><h1>Home Assistant</h1><p class="muted">Show the NAS's health in your smart home.</p></div>
+    <div class="keys"><button id="lighting" type="button">Lighting</button><a class="key" href="/">Back to Mission Control</a></div>
+  </header>
+  <section class="panel" id="missing" hidden><p>The Home Assistant link is turned off on this NAS. Turn it on from the <a href="/modules">Modules page</a>.</p></section>
+  <div id="page" class="stack" style="gap:16px" hidden>
+    <section class="panel stack">
+      <h2>Connect it</h2>
+      <ol>
+        <li>In Home Assistant, open <code>configuration.yaml</code> with the File editor or Studio Code Server add-on.</li>
+        <li>Paste this at the end. If the file already has a <code>rest:</code> line, leave out the first line here and paste the rest under yours.</li>
+      </ol>
+      <pre id="configuration" tabindex="0" aria-label="Setup text"></pre>
+      <div class="keys"><button type="button" class="primary" data-copy="configuration">Copy</button></div>
+      <ol start="3"><li>Go to <strong>Developer tools</strong>, <strong>YAML</strong>, choose <strong>Check configuration</strong>, then restart Home Assistant.</li><li>Search your entities for <strong>TruePanel</strong>.</li></ol>
+      <p class="muted">Nothing showing up? The address in the text has to work from Home Assistant, not just from this browser. If Home Assistant runs as a virtual machine on this same NAS, TrueNAS needs a network bridge before the two can talk.</p>
+    </section>
+    <section class="panel stack">
+      <h2>What it will see now</h2>
+      <dl id="now"></dl>
+    </section>
+    <section class="panel stack">
+      <h2>Turn a light red</h2>
+      <p>Make a new automation, choose <strong>Edit in YAML</strong>, paste this and put in your own light.</p>
+      <pre id="automation" tabindex="0" aria-label="Automation text"></pre>
+      <div class="keys"><button type="button" data-copy="automation">Copy</button></div>
+    </section>
+  </div>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const LABELS = { status: "Status", headline: "Message", cpu_percent: "CPU", memory_percent: "Memory", hottest_drive_c: "Hottest drive", fullest_pool_percent: "Fullest pool", waiting_for_usb: "Files waiting for USB" };
+const UNITS = { cpu_percent: "%", memory_percent: "%", hottest_drive_c: " °C", fullest_pool_percent: "%" };
+(async () => {
+  try {
+    const setup = await fetch("/api/v1/home-assistant/setup", { cache: "no-store" });
+    if (setup.status === 404) { $("missing").hidden = false; return; }
+    const text = await setup.json(), now = await (await fetch("/api/v1/home-assistant", { cache: "no-store" })).json();
+    $("configuration").textContent = text.configuration; $("automation").textContent = text.automation;
+    for (const [key, label] of Object.entries(LABELS)) {
+      $("now").append(Object.assign(document.createElement("dt"), { textContent: label }),
+        Object.assign(document.createElement("dd"), { textContent: now[key] === null ? "No reading" : `${now[key]}${UNITS[key] || ""}` }));
+    }
+    $("page").hidden = false;
+  } catch (error) { $("missing").hidden = false; $("missing").textContent = `This page couldn't load (${error.message}). Reload to try again.`; }
+})();
+document.addEventListener("click", async event => {
+  const id = event.target.dataset && event.target.dataset.copy; if (!id) return;
+  const key = event.target;
+  try { await navigator.clipboard.writeText($(id).textContent); key.textContent = "Copied"; }
+  catch (error) { const range = document.createRange(); range.selectNodeContents($(id)); const s = getSelection(); s.removeAllRanges(); s.addRange(range); key.textContent = "Selected: press Ctrl+C"; }
+  setTimeout(() => { key.textContent = "Copy"; }, 2500);
+});
+</script>
+</body>
+</html>
