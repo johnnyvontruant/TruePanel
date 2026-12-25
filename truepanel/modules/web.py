@@ -26,6 +26,8 @@ ROUTE_MODULES: Mapping[str, str] = {
     "/api/v1/fans/profile": "hardware_control",
     "/api/v1/fans/thermal-arm": "hardware_control",
     "/api/v1/lifeline/identify": "hardware_control",
+    "/api/v1/phone-alerts": "phone_alerts",
+    "/api/v1/phone-alerts/test": "phone_alerts",
     "/api/v1/recovery/transition": "guided_recovery",
     "/recovery-workflow.js": "guided_recovery",
     "/reliability-view.js": "reliability",

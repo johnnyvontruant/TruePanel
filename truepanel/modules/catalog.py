@@ -54,6 +54,8 @@ class Module:
     # Existing truepanel.yaml switches this module governs. A feature
     # runs only when its module is installed AND its own switch is on.
     config_keys: tuple[str, ...] = field(default=())
+    # Mission Control page where this module is set up, if it has one.
+    setup_path: str = ""
 
     @property
     def removable(self) -> bool:
@@ -73,6 +75,7 @@ class Module:
             "needs": list(self.needs),
             "packages": list(self.packages),
             "config_keys": list(self.config_keys),
+            "setup_path": self.setup_path,
             "removable": self.removable,
         }
 
@@ -305,6 +308,28 @@ CATALOG: tuple[Module, ...] = (
         packages=("activity",),
     ),
     # -------------------------------------------------------- optional
+    Module(
+        id="phone_alerts",
+        name="Phone Alerts",
+        tier=OPTIONAL,
+        version="1.0.0",
+        summary="Sends faults to your phone when you're not looking.",
+        description=(
+            "Sends a short message when something goes wrong: what it is, "
+            "what it affects and the first thing to do. Uses ntfy, which is "
+            "free and needs no account. Messages never include serial "
+            "numbers, addresses or file names."
+        ),
+        adds=(
+            "One message per fault, and one when it's fixed",
+            "Quiet hours, which critical faults ignore",
+            "A test button",
+        ),
+        needs=("The free ntfy app on your phone",),
+        packages=("alerts",),
+        config_keys=("phone_alerts",),
+        setup_path="/alerts",
+    ),
     Module(
         id="cargo_bay",
         name="Cargo Bay",

@@ -32,6 +32,11 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Phone Alerts, an optional module. Faults are sent to your phone through
+  ntfy (free, no account) with what's wrong, what it affects and the first
+  step. One message per fault, one when it's fixed, quiet hours that
+  critical faults ignore, and a test button at `/alerts`. Off until you set
+  it up. See `docs/PHONE_ALERTS.md`.
 - Choose your features. The new Modules page (`/modules`, linked at the
   bottom of Mission Control) lists every feature with what it adds and
   needs, and handles requirements for you. The same choices are available

@@ -10,10 +10,19 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from http import HTTPStatus
 from urllib.parse import urlparse, parse_qs
 
+from truepanel.alerts import (
+    AlertSettingsError,
+    PhoneAlertService,
+    SendError,
+    parse_settings,
+)
+from truepanel.alerts.settings import new_topic
 from truepanel.config.persistence import ConfigurationPersistenceError
+from truepanel.config.sections import write_section
 from truepanel.flight_logs import recent as recent_flight_logs
 from truepanel.guidance.checklist import checklists_for_guidance
 from truepanel.guidance.sessions import RecoverySessionStore
@@ -78,9 +87,12 @@ _FLIGHTDECK_SKIN_TAG = (
 # so the dashboard renders the same on a LAN or Tailscale with no internet.
 _FONT_DIR = STATIC_DIR / "fonts"
 # Stand-alone pages and the stylesheet they share.
-_PAGES = {"/modules": "modules.html"}
+_PAGES = {"/modules": "modules.html", "/alerts": "alerts.html"}
 _MODULES_PATH = "/api/v1/modules"
 _MODULES_INTENT = "change-modules"
+_ALERTS_PATH = "/api/v1/phone-alerts"
+_ALERTS_INTENT = "change-phone-alerts"
+_ALERTS_TEST_INTENT = "test-phone-alerts"
 _FONT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}\.woff2$")
 
 
@@ -120,6 +132,15 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
                 )
             )
             return
+        if parsed.path == _ALERTS_PATH:
+            self._json(
+                {
+                    **self.server.phone_alerts.public(),
+                    "writes_enabled": self.server.allow_config_writes,
+                    "suggested_topic": new_topic(),
+                }
+            )
+            return
         if parsed.path == "/api/v1/flight-logs":
             self._flight_logs(parsed)
             return
@@ -152,6 +173,12 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
             return
         if parsed.path == _MODULES_PATH:
             self._save_modules()
+            return
+        if parsed.path == _ALERTS_PATH:
+            self._save_phone_alerts()
+            return
+        if parsed.path == _ALERTS_PATH + "/test":
+            self._test_phone_alert()
             return
         if parsed.path == _RECOVERY_TRANSITION_PATH:
             self._recovery_transition(parsed)
@@ -277,6 +304,64 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
             return
         self._remember_section("modules", result["installed_section"])
         self._json(result)
+
+    def _save_phone_alerts(self):
+        body = self._guarded_settings_body(_ALERTS_INTENT)
+        if body is None:
+            return
+        alerts = self.server.phone_alerts
+        # The page never receives the token, so "not sent" means "unchanged".
+        if "token" not in body:
+            body["token"] = alerts.settings.token
+        try:
+            settings = parse_settings(body)
+            write_section(
+                self.server.config_path, "phone_alerts", settings.to_config()
+            )
+        except AlertSettingsError as error:
+            self._json(
+                {"error": "phone_alerts_rejected", "message": str(error)},
+                status=HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
+            return
+        except ConfigurationPersistenceError as error:
+            self._json(
+                {"error": "configuration_persistence_failed", "message": str(error)},
+                status=HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+            return
+        self._remember_section("phone_alerts", settings.to_config())
+        alerts.configure(settings)
+        self._json(alerts.public())
+
+    def _test_phone_alert(self):
+        if self.headers.get("X-TruePanel-Intent", "") != _ALERTS_TEST_INTENT:
+            self._json({"error": "intent_required"}, status=HTTPStatus.FORBIDDEN)
+            return
+        alerts = self.server.phone_alerts
+        if not alerts.settings.topic:
+            self._json(
+                {"error": "not_set_up", "message": "Save a topic first."},
+                status=HTTPStatus.CONFLICT,
+            )
+            return
+        now = time.monotonic()
+        if now - self.server.last_alert_test < 10:
+            self._json(
+                {"error": "too_soon", "message": "Wait a few seconds between tests."},
+                status=HTTPStatus.TOO_MANY_REQUESTS,
+            )
+            return
+        self.server.last_alert_test = now
+        try:
+            alerts.engine.test()
+        except SendError as error:
+            self._json(
+                {"error": "not_sent", "message": str(error)},
+                status=HTTPStatus.BAD_GATEWAY,
+            )
+            return
+        self._json({"sent": True})
 
     def _remember_section(self, name, value):
         """Keep the in-memory settings in step with the file.
@@ -527,7 +612,27 @@ class MissionControlServer(_server.MissionControlServer):
 
                 aegis_reliability = AegisReliabilityEngine()
             self.aegis_reliability = aegis_reliability
+        self.phone_alerts = None
+        self.last_alert_test = float("-inf")
+        if self.module_selection.is_installed("phone_alerts"):
+            self.phone_alerts = PhoneAlertService(
+                (getattr(self.snapshot_service, "config", None) or {}).get(
+                    "phone_alerts"
+                ),
+                lambda: self.snapshot_service.status(),
+            )
         self.RequestHandlerClass = MissionControlRequestHandler
+
+    def start_background(self):
+        """Start work that carries on between page views."""
+        if self.phone_alerts is not None:
+            self.phone_alerts.start()
+
+    def server_close(self):
+        alerts = getattr(self, "phone_alerts", None)
+        if alerts is not None:
+            alerts.stop()
+        super().server_close()
 
 
 def serve(
@@ -559,6 +664,7 @@ def serve(
         host,
         port,
     )
+    server.start_background()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

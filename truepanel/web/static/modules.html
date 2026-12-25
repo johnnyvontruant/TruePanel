@@ -114,6 +114,7 @@ function draw() {
       const body = el("div", {}, head, el("p", { textContent: m.summary }));
       const needs = [...m.requires.map(r => byId(r).name), ...m.needs];
       if (needs.length) body.append(el("p", { className: "needs", textContent: `Needs: ${needs.join("; ")}` }));
+      if (m.setup_path && m.running && chosen.has(m.id)) body.append(el("p", {}, el("a", { href: m.setup_path, textContent: `Set up ${m.name}` })));
       body.append(more);
       rows.append(el("div", { className: "module" }, el("div", { className: "lever-cell" }, lever), body));
     }

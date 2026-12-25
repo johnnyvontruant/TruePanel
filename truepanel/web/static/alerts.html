@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Phone alerts · TruePanel</title>
+<script src="/page-theme.js"></script>
+<link rel="stylesheet" href="/faceplate.css">
+<style>
+main{max-width:760px}
+.stack{display:grid;gap:14px}
+.steps{margin:0;padding-left:1.3rem;display:grid;gap:10px}
+.field{display:grid;gap:6px}
+.field>span,.check{font-weight:700}
+.field small,.check small{font-weight:400;color:var(--muted);font-size:.92rem}
+.row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.check{display:grid;grid-template-columns:24px minmax(0,1fr);gap:12px;align-items:start;cursor:pointer}
+.check input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--sel)}
+.check small{display:block}
+summary{cursor:pointer;color:var(--sel);min-height:28px}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:18px;min-width:0}
+#result{min-height:1.5em}
+</style>
+</head>
+<body>
+<main>
+  <header class="panel bar">
+    <div><h1>Phone alerts</h1><p class="muted" id="state">Checking…</p></div>
+    <div class="keys"><button id="lighting" type="button">Lighting</button><a class="key" href="/">Back to Mission Control</a></div>
+  </header>
+
+  <section class="panel stack" id="missing" hidden>
+    <h2>Not installed</h2>
+    <p>Phone Alerts is turned off on this NAS. Turn it on from the <a href="/modules">Modules page</a>.</p>
+  </section>
+
+  <form id="form" class="stack" hidden>
+    <section class="panel stack">
+      <h2>Connect your phone</h2>
+      <ol class="steps">
+        <li>Install the free <strong>ntfy</strong> app from the App Store or Google Play.</li>
+        <li>In the app, tap <strong>+</strong> and enter this topic. It works like a password: anyone who has it can read your alerts.</li>
+      </ol>
+      <div class="row"><input type="text" id="topic" aria-label="Topic" autocomplete="off" spellcheck="false" maxlength="64"><button type="button" id="copy">Copy</button></div>
+      <ol class="steps" start="3"><li>Save below, then send a test.</li></ol>
+    </section>
+
+    <section class="panel">
+      <fieldset id="fields">
+        <legend class="placard" style="margin-bottom:14px">What to send</legend>
+        <label class="check"><input type="checkbox" id="enabled"><span>Send alerts to my phone</span></label>
+        <label class="field"><span>Which faults</span>
+          <select id="send"><option value="all">Everything that needs attention</option><option value="critical">Critical faults only</option></select></label>
+        <label class="check"><input type="checkbox" id="resolved"><span>Tell me when it's fixed</span></label>
+        <label class="check"><input type="checkbox" id="quiet"><span>Quiet hours<small>Ordinary alerts wait until morning. Critical ones still come through.</small></span></label>
+        <div class="pair" id="hours"><label class="field"><span>From</span><input type="time" id="quiet_start"></label><label class="field"><span>Until</span><input type="time" id="quiet_end"></label></div>
+        <details><summary>More options</summary>
+          <div class="stack" style="margin-top:12px">
+            <label class="field"><span>Open this address when I tap an alert</span><input type="url" id="dashboard_url" placeholder="http://192.168.0.108:8787"><small>Your Tailscale address works here too, so it opens away from home.</small></label>
+            <label class="field"><span>ntfy server</span><input type="url" id="server"><small>Leave this alone unless you run your own.</small></label>
+            <label class="field"><span>Access token</span><input type="password" id="token" autocomplete="off"><small id="tokenNote">Only needed for a private ntfy server.</small></label>
+          </div>
+        </details>
+      </fieldset>
+    </section>
+
+    <section class="panel stack">
+      <p id="readonly" hidden>Saving from the browser is switched off on this NAS. In <code>/etc/default/truepanel-mission-control</code>, set <code>TRUEPANEL_MC_ALLOW_CONFIG_WRITES=true</code>, then restart Mission Control.</p>
+      <div class="keys"><button class="primary" id="save" type="submit">Save</button><button type="button" id="test">Send a test</button></div>
+      <p id="result" role="status"></p>
+    </section>
+  </form>
+</main>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const CHECKS = ["enabled", "resolved", "quiet"], VALUES = ["topic", "send", "quiet_start", "quiet_end", "dashboard_url", "server"];
+let stored = "";
+const say = (text, bad) => { $("result").textContent = text; $("result").style.color = bad ? "var(--bad)" : ""; };
+const values = () => { const b = {}; CHECKS.forEach(k => { b[k] = $(k).checked; }); VALUES.forEach(k => { b[k] = $(k).value.trim(); }); if ($("token").value) b.token = $("token").value; return b; };
+const when = t => new Date(t * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+
+function paint(d) {
+  const s = d.settings;
+  $("state").textContent = d.settings_error ? `Off. There's a problem in truepanel.yaml: ${d.settings_error}`
+    : !s.enabled ? "Off." : d.last_error ? `On, but the last message didn't go out. ${d.last_error}` : d.last_sent ? `On. Last message ${when(d.last_sent)}.` : "On. Nothing has needed sending yet.";
+}
+function sync() { $("hours").hidden = !$("quiet").checked; $("test").disabled = JSON.stringify(values()) !== stored; }
+
+async function load() {
+  try {
+    const r = await fetch("/api/v1/phone-alerts", { cache: "no-store" });
+    if (r.status === 404) { $("missing").hidden = false; $("state").textContent = "Off."; return; }
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    const d = await r.json(), fresh = !d.settings.topic;
+    CHECKS.forEach(k => { $(k).checked = d.settings[k]; });
+    VALUES.forEach(k => { $(k).value = d.settings[k]; });
+    if (d.settings.has_token) $("tokenNote").textContent = "A token is saved. Type a new one to replace it.";
+    paint(d); stored = JSON.stringify(values());
+    if (fresh) { $("topic").value = d.suggested_topic; $("enabled").checked = true; stored = ""; }
+    $("readonly").hidden = d.writes_enabled; $("save").disabled = !d.writes_enabled;
+    $("form").hidden = false; sync();
+  } catch (error) { $("state").textContent = `This page couldn't load its settings (${error.message}). Reload to try again.`; }
+}
+async function post(path, intent, body) {
+  const r = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json", "X-TruePanel-Intent": intent }, body: JSON.stringify(body) });
+  const d = await r.json(); if (!r.ok) throw new Error(d.message || `HTTP ${r.status}`); return d;
+}
+$("form").addEventListener("input", sync);
+$("form").addEventListener("submit", async event => {
+  event.preventDefault(); $("save").disabled = true; say("Saving…");
+  try { paint(await post("/api/v1/phone-alerts", "change-phone-alerts", values())); $("token").value = ""; stored = JSON.stringify(values()); say("Saved. Now send a test to make sure it reaches you."); }
+  catch (error) { say(`Not saved. ${error.message}`, true); }
+  finally { $("save").disabled = false; sync(); }
+});
+$("test").addEventListener("click", async () => {
+  $("test").disabled = true; say("Sending…");
+  try { await post("/api/v1/phone-alerts/test", "test-phone-alerts", {}); say("Sent. It should reach your phone in a few seconds."); }
+  catch (error) { say(error.message, true); }
+  finally { sync(); }
+});
+$("copy").addEventListener("click", async () => {
+  try { await navigator.clipboard.writeText($("topic").value); say("Topic copied."); } catch (error) { $("topic").select(); say("Topic selected. Press Ctrl+C to copy it."); }
+});
+load();
+</script>
+</body>
+</html>

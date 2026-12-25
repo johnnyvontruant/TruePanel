@@ -36,7 +36,7 @@ PRESETS: dict[str, tuple[str, ...]] = {
 PRESET_LABELS = {
     "essentials": "Essentials: LCD, Mission Control and fault alerts only",
     "recommended": "Recommended: Essentials plus hardware control, recovery and intelligence",
-    "everything": "Everything: Recommended plus Cargo Bay, Loadmaster and VPN status",
+    "everything": "Everything: Recommended plus phone alerts, Cargo Bay, Loadmaster and VPN status",
 }
 
 # Pre-module installs keep every feature, developer tools included.
