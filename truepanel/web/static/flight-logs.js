@@ -8,12 +8,23 @@
     open.type = "button";
     open.textContent = "Flight Logs";
     open.setAttribute("aria-controls", "tp-flight-panel");
-    open.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9996;padding:10px 16px;border-radius:10px;background:#162d46;color:#fff;border:1px solid #7997ad;cursor:pointer";
+    // The key sits in the "Records" strip above the page footer. It used to
+    // float over the page and could cover the fault card's own buttons.
+    let deck = document.getElementById("tpRecordsDeck");
+    if (!deck) {
+      deck = document.createElement("nav");
+      deck.id = "tpRecordsDeck";
+      deck.setAttribute("aria-label", "Records and setup");
+      deck.style.cssText = "display:flex;flex-wrap:wrap;gap:12px;justify-content:center;padding:28px 16px 0";
+      const footer = document.querySelector("footer");
+      if (footer) footer.before(deck); else document.body.append(deck);
+    }
+    open.style.cssText = "padding:10px 16px;border-radius:10px;cursor:pointer";
     const panel = document.createElement("section");
     panel.id = "tp-flight-panel";
     panel.hidden = true;
     panel.setAttribute("aria-label", "Flight Logs");
-    panel.style.cssText = "position:fixed;right:18px;bottom:70px;z-index:9997;width:min(760px,calc(100vw - 36px));max-height:75vh;overflow:auto;background:#142335;color:#f2f5f8;border:1px solid #70859a;border-radius:12px;padding:16px;box-shadow:0 12px 34px #0008";
+    panel.style.cssText = "position:fixed;right:18px;bottom:18px;z-index:9997;width:min(760px,calc(100vw - 36px));max-height:75vh;overflow:auto;background:#142335;color:#f2f5f8;border:1px solid #70859a;border-radius:12px;padding:16px;box-shadow:0 12px 34px #0008";
     const heading = document.createElement("h2");
     heading.textContent = "Flight Logs · Read only";
     const controls = document.createElement("div");
@@ -52,7 +63,8 @@
     const entries = document.createElement("pre");
     entries.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.6 ui-monospace,monospace;max-height:44vh;overflow:auto";
     panel.append(heading, controls, status, entries);
-    document.body.append(open, panel);
+    deck.prepend(open);
+    document.body.append(panel);
     let lines = [];
     const render = () => {
       const term = search.value.toLowerCase();

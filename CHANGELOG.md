@@ -9,6 +9,18 @@ TruePanel follows semantic versioning. Stable release tags use the form `vMAJOR.
 Work toward **TruePanel 2.0.0**: features become installable modules, so a
 new install can start with the core and add only what fits the NAS.
 
+### Fixed
+
+- A drive that was wearing out while its pool was still online showed every
+  repair step as already confirmed, including "swap the drive" and
+  "rebuild". Steps now complete only once the old drive has been replaced or
+  dropped out. A drive is also no longer taken for a replacement when the
+  old drive's serial isn't known.
+- The fault card's main button ("See your next step" / "Show me how to fix
+  it") was blank in the Flightdeck skin because its text matched its fill.
+- Flight Logs no longer floats over the page, where it could cover "Hide
+  details". It now sits in a Records strip above the footer.
+
 ### Added
 
 - Flightdeck wear marks. Panels now look like they have done some flying:

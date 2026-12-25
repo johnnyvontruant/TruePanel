@@ -531,6 +531,13 @@ ${S} .ff-hero.ff-warn .ff-kicker{color:var(--fd-glass-amber)!important;font-fami
 ${S} .ff-hero.ff-bad .ff-kicker{color:var(--fd-glass-red)!important;font-family:var(--mono)}
 ${S} .ff-hero.ff-warn .ff-hero-icon{background:var(--fd-amber)!important;color:#1B1D1F!important;border-radius:8px!important}
 ${S} .ff-hero.ff-bad .ff-hero-icon{background:var(--fd-red)!important;color:#FFFFFF!important;border-radius:8px!important}
+/* the page-wide link color must not win here: it matched the button's own fill */
+${S} a.ff-primary,${S} button.ff-primary{
+  background:var(--fd-cyan)!important;color:#06222A!important;border-radius:6px!important;
+  font-family:var(--fd-placard)!important;font-weight:700!important;font-size:1.05rem!important;
+  letter-spacing:.1em;text-transform:uppercase;box-shadow:0 3px 0 #14798A!important;
+}
+${S} #tpRecordsDeck a,${S} #tpRecordsDeck button{padding:.6rem 1.3rem!important}
 ${S} .ff-step{border:0!important;border-radius:8px!important;background:var(--fd-well)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.14)}
 ${S} .ff-step.ff-open{background:var(--fd-sel-bg)!important;box-shadow:inset 0 0 0 1.5px var(--fd-sel)!important}
 ${S} .ff-step-toggle{box-shadow:none!important;background:none!important;text-transform:none;letter-spacing:0;font-family:var(--font)!important;font-size:1rem!important}

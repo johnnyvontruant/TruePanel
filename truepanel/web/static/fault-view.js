@@ -255,10 +255,21 @@ function driveSteps(payload,failed,checklist,ticks){
     const bay=failed.bay??"?";
     const sizeText=terabytes(failed.capacity)||"same size";
     const modelText=[friendlyModel(failed.model),terabytes(failed.capacity)].filter(Boolean).join(" ");
-    const replacementInBay=list(storage.devices).find(d=>d&&d.physical_bay===failed.bay&&d.present!==false&&d.serial_last4&&d.serial_last4!==failed.serial);
+    // Without the old drive's serial there is nothing to compare against, so a
+    // drive in the bay can't be called the replacement.
+    const replacementInBay=failed.serial
+        ?list(storage.devices).find(d=>d&&d.physical_bay===failed.bay&&d.present!==false&&d.serial_last4&&d.serial_last4!==failed.serial)
+        :null;
     const resilvering=activity.resilver_running===true;
     const percent=activity.percent;
-    const poolOnline=pool.health==="ONLINE";
+    // A wearing drive still belongs to a healthy pool, so "pool Online" only
+    // proves a repair once the drive has actually dropped out or been swapped.
+    const codes=activeGuidance(payload).map(card=>card.code);
+    const wearingOnly=codes.includes("storage.smart_warning")
+        &&!codes.includes("storage.disk_faulted")
+        &&!codes.includes("storage.pool_degraded")
+        &&!replacementInBay&&!resilvering;
+    const poolOnline=pool.health==="ONLINE"&&!wearingOnly;
     const machine={
         backup:failed.backupAcknowledged,
         replacement:gateState(checklist,"replacement_candidate")==="verified"||!!replacementInBay,

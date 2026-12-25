@@ -332,6 +332,34 @@ def test_rebuild_progress_and_earlier_steps_follow_machine_evidence():
     assert model["steps"][1]["confirmed"] is False  # passed, not machine-confirmed
 
 
+def test_wearing_drive_in_an_online_pool_has_no_repair_steps_done():
+    """A healthy pool is not proof of a repair that hasn't started."""
+    payload = _fixture()
+    payload["operator_guidance"] = [
+        {"code": "storage.smart_warning", "severity": "critical", "runtime": {"active": True}}
+    ]
+    for pool in payload["storage"]["pools"]:
+        pool["health"] = "ONLINE"
+    model = _build_model(payload)
+    assert model["kind"] == "fault"
+    assert not any(step["done"] for step in model["steps"])
+
+
+def test_a_drive_is_not_called_a_replacement_when_the_old_serial_is_unknown():
+    payload = _fixture()
+    payload["operator_guidance"] = [
+        {"code": "storage.smart_warning", "severity": "critical", "runtime": {"active": True}}
+    ]
+    payload["lifeline"]["sessions"][0]["original_fault"].pop("serial_last4")
+    payload["storage"]["devices"] = [
+        {"device": "sdc", "physical_bay": 3, "present": True, "serial_last4": "AAAA",
+         "pool": "tank", "zfs_state": "ONLINE"}
+    ]
+    for pool in payload["storage"]["pools"]:
+        pool["health"] = "ONLINE"
+    assert not any(step["done"] for step in _build_model(payload)["steps"])
+
+
 def test_all_clear_without_active_guidance():
     payload = _fixture()
     payload["operator_guidance"] = []

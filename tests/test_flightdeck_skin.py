@@ -131,3 +131,16 @@ def test_vendored_fonts_are_served(server, name):
 def test_font_route_refuses_anything_else(server, path):
     status, _content_type, _body = _request(server, path)
     assert status == 404
+
+
+def test_fault_button_text_is_not_overridden_by_the_link_color(server):
+    _status, _type, script = _request(server, "/flightdeck-skin.js")
+    assert b"a.ff-primary" in script
+
+
+def test_flight_logs_key_does_not_float_over_the_page(server):
+    _status, _type, script = _request(server, "/flight-logs.js")
+    source = script.decode("utf-8")
+    key_style = source[source.index("open.style.cssText") :].split("\n", 1)[0]
+    assert "position:fixed" not in key_style
+    assert "tpRecordsDeck" in source
