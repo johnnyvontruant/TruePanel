@@ -48,6 +48,7 @@ from truepanel.lifeline import (
     ReplacementCandidateProvider,
     service_profile_for_config,
 )
+from truepanel.lifeline.swap_choices import SwapChoiceProvider
 from truepanel.loadmaster import load_settings as load_loadmaster_settings
 from truepanel.loadmaster.link import read_status as read_loadmaster_status
 from truepanel.modules import ModuleSelection, selection_from_config
@@ -245,6 +246,7 @@ class SnapshotService(_base.SnapshotService):
             replacement_candidate_provider
             or ReplacementCandidateProvider()
         )
+        self.swap_choice_provider = SwapChoiceProvider()
         self.lifeline_store = (
             lifeline_store
             or LifelineSessionStore(
@@ -509,6 +511,25 @@ class SnapshotService(_base.SnapshotService):
 
         return changed
 
+    def _with_swap_choices(self, payload: dict[str, Any]) -> dict[str, Any]:
+        """Add the unused disks while a pool needs a drive replaced."""
+
+        provider = getattr(self, "swap_choice_provider", None)
+        storage = _safe_dict(payload.get("storage"))
+        needed = any(
+            str(_safe_dict(card).get("code") or "").startswith("storage.")
+            for card in _safe_list(payload.get("operator_guidance"))
+        ) or any(
+            _safe_dict(pool).get("health") == "DEGRADED"
+            for pool in _safe_list(storage.get("pools"))
+        )
+        if provider is None or not needed:
+            return payload
+        return {
+            **payload,
+            "storage": {**storage, "swap_choices": provider.snapshot()},
+        }
+
     def status(self) -> dict[str, Any]:
         payload = super().status()
         try:
@@ -585,7 +606,7 @@ class SnapshotService(_base.SnapshotService):
             if profile is not None:
                 lifeline["service_profile"] = profile.to_payload()
             result["lifeline"] = lifeline
-            return self._with_cargo_bay(result)
+            return self._with_swap_choices(self._with_cargo_bay(result))
         except (OSError, RuntimeError, TypeError, ValueError, AttributeError):
             result = dict(payload)
             result["lifeline"] = {
@@ -594,7 +615,7 @@ class SnapshotService(_base.SnapshotService):
                 "available": False,
                 "sessions": [],
             }
-            return self._with_cargo_bay(result)
+            return self._with_swap_choices(self._with_cargo_bay(result))
 
     def _storage_payload(
         self,
