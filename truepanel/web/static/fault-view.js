@@ -241,6 +241,62 @@ function backupStatus(payload){
     return {known:backup.tracking===true&&backup.state!=="INVALID",waiting:waiting.length,bytes,drives:[...drives]};
 }
 
+// What TrueNAS will offer in its Replace list. It shows only a letter and a
+// size there, so a USB backup drive looks just like the new drive.
+function swapChoices(payload,failed){
+    const info=obj(obj(payload.storage).swap_choices);
+    // A hair under the old size still counts: TrueNAS makes the final call.
+    const need=num(failed.capacity)*.99||100e9;
+    const disks=list(info.disks).filter(d=>d&&num(d.size_bytes)>=need);
+    const isOld=d=>!!failed.serial&&d.serial_last4===failed.serial;
+    const inside=disks.filter(d=>!d.usb&&!isOld(d));
+    return {
+        known:info.available===true,
+        usb:disks.filter(d=>d.usb),
+        blank:inside.filter(d=>d.blank),
+        used:inside.filter(d=>!d.blank),
+    };
+}
+
+function sentenceList(items){
+    return items.length<2?items.join(""):`${items.slice(0,-1).join(", ")} and ${items[items.length-1]}`;
+}
+
+function usbNames(usb){
+    return sentenceList(usb.map(d=>String(d.label||friendlyModel(d.model)||d.device)));
+}
+
+function driveName(d){
+    return `${[friendlyModel(d.model)||"drive",terabytes(d.size_bytes)].filter(Boolean).join(" ")}${d.serial_last4?`, serial ending ${d.serial_last4}`:""}`;
+}
+
+function pickStep(choices){
+    const warnForce="Leave \"Force\" unticked. Force erases whatever disk you pick. You only need it if the new drive was used before, and you're sure it's the right one.";
+    const intro="Back on the VDEVs screen, open the offline disk and click Replace.";
+    const avoid="Don't use Add VDEV or Add To Pool: those add to the pool instead of replacing the old drive.";
+    if(!choices.known){
+        return {body:`${intro} Unplug any USB drives first, then pick the new drive from the Member Disk list, check its serial against the label, and click Replace Disk. ${avoid}`,warn:warnForce};
+    }
+    const {usb,blank,used}=choices;
+    if(usb.length){
+        const one=usb.length===1;
+        return {
+            body:`Eject ${usbNames(usb)} in Load Master and unplug ${one?"it":"them"} before you click Replace. This step then shows which drive to pick${blank.length===1?`. You're looking for the ${driveName(blank[0])}`:""}.`,
+            warn:`Stop: ${usbNames(usb)} ${one?"is a USB drive that's":"are USB drives that are"} still plugged in. TrueNAS lists ${one?"it":"them"} next to the new drive with only a letter and a size. Picking ${one?"it":"one"} would erase your backup.`,
+        };
+    }
+    if(blank.length===1){
+        return {body:`${intro} In the Member Disk list pick ${blank[0].device}, the ${driveName(blank[0])}. Check that serial against the drive's label or box, then click Replace Disk. ${avoid}`,warn:warnForce};
+    }
+    if(blank.length){
+        return {body:`${intro} There's more than one empty drive: ${sentenceList(blank.map(d=>`${d.device} (${driveName(d)})`))}. Pick the one whose serial matches your new drive's label, then click Replace Disk. ${avoid}`,warn:warnForce};
+    }
+    if(used.length){
+        return {body:`TruePanel sees ${sentenceList(used.map(d=>`${d.device} (${driveName(d)})`))}, but there's already something on ${used.length===1?"it":"them"}. If that's your new drive, check the serial against its label before you go on. ${avoid}`,warn:warnForce};
+    }
+    return {body:`TruePanel doesn't see an empty drive that's big enough yet. Check that the new drive is pushed all the way in, then give it a minute. Once it shows up, this step tells you which one to pick. ${avoid}`,warn:warnForce};
+}
+
 function loadTicks(incident){
     try{
         return JSON.parse(window.localStorage.getItem(TICK_PREFIX+incident)||"{}")||{};
@@ -270,6 +326,8 @@ function driveSteps(payload,failed,checklist,ticks){
     const replacementInBay=failed.serial
         ?list(storage.devices).find(d=>d&&d.physical_bay===failed.bay&&d.present!==false&&d.serial_last4&&d.serial_last4!==failed.serial)
         :null;
+    const choices=swapChoices(payload,failed);
+    const pick=pickStep(choices);
     const resilvering=activity.resilver_running===true;
     const percent=activity.percent;
     // A wearing drive still belongs to a healthy pool, so "pool Online" only
@@ -317,12 +375,12 @@ function driveSteps(payload,failed,checklist,ticks){
             warn:"If TrueNAS says \"no valid replicas\", run a scrub from the ZFS Health widget first, then try Offline again.",
             machine:machine.offline,source:{...TRUENAS_REPLACE,title:"TrueNAS: Replacing Disks, steps 1–2"}},
         {key:"swap",when:"At the NAS",title:"Turn off the NAS and swap the drive",
-            body:`Shut down from TrueNAS (the power icon, then Shut Down) and wait for the lights to go out. Slide out the Bay ${bay} tray, fit the new drive with the flat-head screws, slide it back in, and power on.`,
+            body:`${choices.usb.length?`Eject ${usbNames(choices.usb)} in Load Master first. `:""}Unplug every USB drive, then shut down from TrueNAS (the power icon, then Shut Down) and wait for the lights to go out. Slide out the Bay ${bay} tray, fit the new drive with the flat-head screws, slide it back in, and power on.`,
             warn:`QNAP strongly recommends turning the NAS off before replacing a drive. Only open Bay ${bay}.`,
             machine:machine.swapped,source:{...QNAP_MANUAL,title:"QNAP manual, ch. 8 (p. 30)"}},
         {key:"replace",when:"In TrueNAS",title:"Tell TrueNAS to use the new drive",
-            body:"Back on the VDEVs screen, open the offline disk and click Replace. Pick the new drive from the Member Disk list and click Replace Disk.",
-            warn:"Leave \"Force\" unticked. Force erases whatever disk you pick. You only need it if the new drive was used before, and you're sure it's the right one.",
+            body:pick.body,
+            warn:pick.warn,
             machine:machine.replaced,source:{...TRUENAS_REPLACE,title:"TrueNAS: Replacing Disks, steps 5–7"}},
         {key:"rebuild",when:"Hands off",title:"Let it rebuild",
             body:resilvering

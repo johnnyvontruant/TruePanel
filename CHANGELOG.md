@@ -32,6 +32,12 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- The drive-failure guide now stops you picking the wrong disk. TrueNAS lists
+  every unused disk by letter and size only, so a USB backup drive that's
+  still plugged in looks just like the new drive, and choosing it would erase
+  the backup. The guide names any USB drive to unplug first, then gives the
+  new drive's letter, model and last four serial characters to check against
+  its label. It also warns against Add VDEV and Add To Pool.
 - Home Assistant Link, an optional module. Home Assistant can read the NAS's
   status, a problem sensor and key readings, enough to turn a light red on a
   fault. Read-only, with no add-on or broker needed. The setup text is ready
