@@ -9,6 +9,8 @@
  *   - Rollback is one query string: ?skin=classic (remembered per browser);
  *     ?skin=flightdeck turns it back on. Removing the injection marker in
  *     pathfinder_server.py removes the skin entirely.
+ *   - Wear marks have their own switch: ?wear=new, ?wear=used (default) or
+ *     ?wear=veteran, also remembered per browser.
  *
  * Design rules (see docs/FLIGHTDECK_SKIN.md):
  *   red = warning (act now), amber = caution (you need to know),
@@ -49,6 +51,179 @@
   }
 
   root.dataset.skin = "flightdeck";
+
+  /* ------------------------------------------------------------------ */
+  /* Wear: chipped corners, driver marks, polished keys                  */
+  /* ------------------------------------------------------------------ */
+
+  // Wear is drawn as background layers, so it always sits under text and can
+  // never cover a reading or block a click. It uses neutral metal and shadow
+  // tones only: amber, red, cyan and green keep their cockpit meanings.
+  const WEAR_KEY = "truepanel-wear";
+  const WEAR_LEVELS = {
+    new: null,
+    used: { corners: 2, edges: 1, scratches: 1, size: 1, alpha: 1 },
+    veteran: { corners: 4, edges: 3, scratches: 2, size: 1.5, alpha: 1.5 },
+  };
+  const isWear = (name) => Object.prototype.hasOwnProperty.call(WEAR_LEVELS, name);
+
+  function chosenWear() {
+    try {
+      const requested = new URLSearchParams(window.location.search).get("wear");
+      if (isWear(requested)) {
+        try {
+          localStorage.setItem(WEAR_KEY, requested);
+        } catch (error) {
+          /* storage can be unavailable; the query string still applies */
+        }
+        return requested;
+      }
+      const stored = localStorage.getItem(WEAR_KEY);
+      return isWear(stored) ? stored : "used";
+    } catch (error) {
+      return "used";
+    }
+  }
+
+  const wearName = chosenWear();
+  const wear = WEAR_LEVELS[wearName];
+  root.dataset.wear = wearName;
+
+  // Seeded, so each panel keeps the same marks on every visit and re-render.
+  function seeded(text) {
+    let h = 2166136261;
+    for (let i = 0; i < text.length; i += 1) h = Math.imul(h ^ text.charCodeAt(i), 16777619);
+    return () => {
+      h = (h + 0x6d2b79f5) | 0;
+      let t = Math.imul(h ^ (h >>> 15), 1 | h);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+
+  const WEAR_VARIANTS = 4;
+  const CORNERS = [
+    ["tl", 0, "left", "top"],
+    ["tr", 90, "right", "top"],
+    ["br", 180, "right", "bottom"],
+    ["bl", 270, "left", "bottom"],
+  ];
+  const n1 = (value) => value.toFixed(1);
+
+  function tile(width, height, body, angle) {
+    const inner = angle ? `<g transform="rotate(${angle} ${width / 2} ${height / 2})">${body}</g>` : body;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" fill="none">${inner}</svg>`;
+    return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`;
+  }
+
+  // Paint gone, metal showing: a dark lip where the paint ends, metal inside.
+  function chip(points) {
+    const d = `M${points.map(([x, y]) => `${n1(x)} ${n1(y)}`).join("L")}Z`;
+    return (
+      `<path d="${d}" fill="#8F8C86" stroke="#000" stroke-opacity=".38" stroke-width=".9" stroke-linejoin="round"/>` +
+      `<path d="${d}" fill="#DAD8D2" fill-opacity=".34" transform="translate(-.8 -.8)"/>`
+    );
+  }
+
+  function cornerChip(rand) {
+    const radius = 14;
+    const reach = (10 + rand() * 14) * wear.size;
+    const reach2 = (6 + rand() * 12) * wear.size;
+    const depth = (2 + rand() * 1.6) * wear.size;
+    const jag = (peak) => Math.max(0.5, peak * (0.45 + rand() * 0.75));
+    const points = [[radius + reach, -2]];
+    for (let x = radius + reach; x > radius; x -= 2 + rand() * 3) {
+      points.push([x, jag(depth * (1 - (x - radius) / (reach + 4)))]);
+    }
+    for (let a = 90; a <= 180; a += 9) {
+      const r = radius - jag(depth);
+      const t = (a * Math.PI) / 180;
+      points.push([radius + r * Math.cos(t), radius - r * Math.sin(t)]);
+    }
+    for (let y = radius; y < radius + reach2; y += 2 + rand() * 3) {
+      points.push([jag(depth * (1 - (y - radius) / (reach2 + 4))), y]);
+    }
+    points.push([-2, radius + reach2], [-2, -2]);
+    let flecks = "";
+    for (let i = 0; i < 3; i += 1) {
+      const x = radius + rand() * reach * 1.4;
+      const y = depth + 2 + rand() * 4;
+      const r = 0.5 + rand() * 0.7;
+      flecks += `<circle cx="${n1(x)}" cy="${n1(y)}" r="${n1(r)}" fill="#8F8C86"/>`;
+    }
+    return chip(points) + flecks;
+  }
+
+  function edgeChip(rand) {
+    const length = (18 + rand() * 34) * wear.size;
+    const points = [[4, -2]];
+    for (let x = 4; x < 4 + length; x += 2 + rand() * 4) {
+      const swell = Math.sin((Math.PI * (x - 4)) / length);
+      points.push([x, 0.8 + swell * (1.4 + rand() * 2.2) * wear.size]);
+    }
+    points.push([4 + length, -2]);
+    return chip(points);
+  }
+
+  // A hairline groove: dark cut, with light catching its lower lip.
+  function groove(x1, y1, x2, y2, bend, alpha) {
+    const d = (o) =>
+      `M${n1(x1)} ${n1(y1 + o)}Q${n1((x1 + x2) / 2)} ${n1((y1 + y2) / 2 + bend + o)} ${n1(x2)} ${n1(y2 + o)}`;
+    const a = Math.min(0.6, alpha * wear.alpha);
+    return (
+      `<path d="${d(0)}" stroke="#000" stroke-opacity="${a.toFixed(2)}" stroke-width=".8" stroke-linecap="round"/>` +
+      `<path d="${d(0.9)}" stroke="#fff" stroke-opacity="${a.toFixed(2)}" stroke-width=".7" stroke-linecap="round"/>`
+    );
+  }
+
+  // The screw head is centred 12.5px in from the corner: a worn ring around
+  // it, plus the odd line where the driver slipped out of the slot.
+  function driverMarks(rand, slipped) {
+    const c = 12.5;
+    let body = "";
+    for (const r of [7.2, 8.6]) {
+      const start = rand() * 6.28;
+      const sweep = 1.6 + rand() * 2.2;
+      const at = (t) => `${n1(c + r * Math.cos(t))} ${n1(c + r * Math.sin(t))}`;
+      const big = sweep > Math.PI ? 1 : 0;
+      body += `<path d="M${at(start)}A${r} ${r} 0 ${big} 1 ${at(start + sweep)}" stroke="#77746E" stroke-opacity=".6" stroke-width="1"/>`;
+    }
+    if (slipped) {
+      const t = 0.25 + rand() * 0.9;
+      const far = 24 + rand() * 20;
+      body += groove(c + 8 * Math.cos(t), c + 8 * Math.sin(t), c + far * Math.cos(t), c + far * Math.sin(t), 1.5, 0.3);
+    }
+    return body;
+  }
+
+  function scratches(rand) {
+    let body = "";
+    const tilt = (rand() - 0.5) * 50;
+    for (let i = 0; i < 3; i += 1) {
+      const x = 10 + rand() * 60;
+      const y = 35 + rand() * 40;
+      const length = 40 + rand() * 90;
+      body += groove(x, y, x + length, y + tilt * (0.7 + rand() * 0.6) * (length / 130), 3 - rand() * 6, 0.07 + rand() * 0.08);
+    }
+    return body;
+  }
+
+  // Shared artwork, defined once on <html>; panels only reference it.
+  function wearVariables() {
+    if (!wear) return "";
+    let out = "";
+    for (let v = 0; v < WEAR_VARIANTS; v += 1) {
+      for (const [at, angle] of CORNERS) {
+        const rand = seeded(`corner-${at}-${v}`);
+        out += `--fdw-chip-${at}-${v}:${tile(80, 80, cornerChip(rand), angle)};`;
+        out += `--fdw-screw-${at}-${v}:${tile(60, 60, driverMarks(rand, v % 2 === 0), angle)};`;
+      }
+      out += `--fdw-edge-top-${v}:${tile(96, 12, edgeChip(seeded(`edge-${v}`)))};`;
+      out += `--fdw-edge-bottom-${v}:${tile(96, 12, edgeChip(seeded(`edge-b-${v}`)), 180)};`;
+      out += `--fdw-scratch-${v}:${tile(220, 110, scratches(seeded(`scratch-${v}`)))};`;
+    }
+    return out;
+  }
 
   /* ------------------------------------------------------------------ */
   /* Stylesheet                                                          */
@@ -97,7 +272,7 @@
     --fd-sel:#0A5F73;--fd-sel-bg:#BFE3EA;
     --fd-active:#17603A;
     --fd-screw-a:#EDEBE5;--fd-screw-b:#8F8C85;
-    --fd-chassis:#2C2B29;
+    --fd-chassis:#2C2B29;--fd-polish:.5;
   `;
 
   const NIGHT = `
@@ -118,14 +293,46 @@
     --fd-sel:#35D0E8;--fd-sel-bg:#0E2A30;
     --fd-active:#3DDC84;
     --fd-screw-a:#5A5853;--fd-screw-b:#1E1D1B;
-    --fd-chassis:#1E1D1B;
+    --fd-chassis:#1E1D1B;--fd-polish:.1;
   `;
+
+  // Fault displays and lit annunciators are glass and lamps: they stay clean.
+  const W = `${S}:not([data-wear="new"])`;
+  const WEAR_CSS = `
+@media not print{
+${W} :is(.card:not(.health-advisory),.topbar,.lcd-faceplate,.ff-card,.ff-hero.ff-good)[data-fd-worn]{
+  background-image:var(--fd-wear-image)!important;background-position:var(--fd-wear-position)!important;
+  background-repeat:no-repeat!important;background-size:auto!important;
+}
+${W} fd-screw[data-burred]{--fd-screw-a:#F4F2EC;--fd-screw-b:#7C7973}
+/* keys: a rubbed corner here and there, finish polished on the LCD keys */
+${W} button:is(:nth-of-type(3n+1),:nth-of-type(3n+2)):not(.fd-master,.health-subsystem,.gc-annunciator,.ff-step-toggle,.lcd-rocker,.primary,[aria-pressed="true"],.active,.selected){
+  background-image:var(--fdw-chip-br-1)!important;background-position:right bottom!important;
+  background-repeat:no-repeat!important;background-size:34px 34px!important;
+}
+${W} button:nth-of-type(3n+2):not(.fd-master,.health-subsystem,.gc-annunciator,.ff-step-toggle,.lcd-rocker,.primary,[aria-pressed="true"],.active,.selected){
+  background-image:var(--fdw-chip-tl-3)!important;background-position:left top!important;
+}
+${W} .lcd-controls button#virtualLcdEnter.lcd-rocker,${W} .lcd-controls button#virtualLcdSelect.lcd-rocker{
+  background-repeat:no-repeat!important;background-size:auto,40px 40px,40px 40px!important;
+}
+${W} .lcd-controls button#virtualLcdEnter.lcd-rocker{
+  background-image:radial-gradient(ellipse 50% 60% at 50% 48%,rgba(255,255,255,.09),transparent 80%),var(--fdw-chip-tl-1),var(--fdw-chip-br-2)!important;
+  background-position:center,left top,right bottom!important;
+}
+${W} .lcd-controls button#virtualLcdSelect.lcd-rocker{
+  background-image:radial-gradient(ellipse 54% 64% at 47% 50%,rgba(255,255,255,var(--fd-polish)),transparent 80%),var(--fdw-chip-bl-0),var(--fdw-chip-tr-3)!important;
+  background-position:center,left bottom,right top!important;
+}
+}
+`;
 
   const CSS = `${FONT_FACES}
 ${S}{${DAY}
   --fd-amber:#FFB000;--fd-amber-edge:#9A6A00;--fd-red:#E02A1F;--fd-red-edge:#7A1209;
   --fd-glass:#0B0D0E;--fd-glass-text:#E8EAE6;--fd-glass-muted:#9AA0A0;
   --fd-cyan:#35D0E8;--fd-green:#3DDC84;--fd-magenta:#E86BFF;--fd-glass-amber:#FFB000;--fd-glass-red:#FF4438;
+  ${wearVariables()}
 }
 ${S}[data-theme="dark"]{${NIGHT}}
 @media (prefers-color-scheme: dark){${S}:not([data-theme="light"]){${NIGHT}}}
@@ -324,6 +531,14 @@ ${S} .ff-hero.ff-warn .ff-kicker{color:var(--fd-glass-amber)!important;font-fami
 ${S} .ff-hero.ff-bad .ff-kicker{color:var(--fd-glass-red)!important;font-family:var(--mono)}
 ${S} .ff-hero.ff-warn .ff-hero-icon{background:var(--fd-amber)!important;color:#1B1D1F!important;border-radius:8px!important}
 ${S} .ff-hero.ff-bad .ff-hero-icon{background:var(--fd-red)!important;color:#FFFFFF!important;border-radius:8px!important}
+/* the page-wide link color must not win here: it matched the button's own fill */
+${S} a.ff-primary,${S} button.ff-primary{
+  background:var(--fd-cyan)!important;color:#06222A!important;border-radius:6px!important;
+  font-family:var(--fd-placard)!important;font-weight:700!important;font-size:1.05rem!important;
+  letter-spacing:.1em;text-transform:uppercase;box-shadow:0 3px 0 #14798A!important;
+}
+${S} button.ff-link{padding-inline:1.2rem!important}
+${S} #tpRecordsDeck a,${S} #tpRecordsDeck button{padding:.6rem 1.3rem!important}
 ${S} .ff-step{border:0!important;border-radius:8px!important;background:var(--fd-well)!important;box-shadow:inset 0 2px 4px rgba(0,0,0,.14)}
 ${S} .ff-step.ff-open{background:var(--fd-sel-bg)!important;box-shadow:inset 0 0 0 1.5px var(--fd-sel)!important}
 ${S} .ff-step-toggle{box-shadow:none!important;background:none!important;text-transform:none;letter-spacing:0;font-family:var(--font)!important;font-size:1rem!important}
@@ -334,7 +549,7 @@ ${S} .ff-warn-box{border:0!important;border-radius:8px!important;background:var(
 ${S} .pillnav a,${S} .sentinel-state,${S} .sentinel-counts span,${S} .sentinel-master-counts span{border-radius:6px!important}
 
 @media (prefers-reduced-motion: reduce){${S} *{transition:none!important}}
-`;
+${wear ? WEAR_CSS : ""}`;
 
   let styleEl = null;
 
@@ -378,8 +593,47 @@ ${S} .pillnav a,${S} .sentinel-state,${S} .sentinel-counts span,${S} .sentinel-m
     }
   }
 
+  function wearPanel(panel) {
+    if (!wear || panel.dataset.fdWorn) return;
+    const heading = panel.querySelector("h2, h3");
+    const seed = panel.id || (heading && heading.textContent) || panel.className + Array.prototype.indexOf.call(panel.parentElement.children, panel);
+    const rand = seeded(seed);
+    const pick = (count) => Math.floor(rand() * count);
+    const images = [];
+    const positions = [];
+    const layer = (name, position) => {
+      images.push(`var(--fdw-${name}-${pick(WEAR_VARIANTS)})`);
+      positions.push(position);
+    };
+    // The square-cornered top bar gets no corner chips, only edge and driver wear.
+    const rounded = !panel.classList.contains("topbar");
+    const first = pick(4);
+    CORNERS.forEach(([at, , x, y], index) => {
+      const order = (index - first + 4) % 4;
+      // Opposite corners first: that is how a panel gets knocked about.
+      const rank = [0, 2, 1, 3][order];
+      if (rounded && rank < wear.corners) layer(`chip-${at}`, `${x} ${y}`);
+      layer(`screw-${at}`, `${x} ${y}`);
+    });
+    for (let i = 0; i < wear.edges; i += 1) {
+      const side = pick(2) ? "top" : "bottom";
+      layer(`edge-${side}`, `${15 + pick(70)}% ${side}`);
+    }
+    for (let i = 0; i < wear.scratches; i += 1) {
+      layer("scratch", `${10 + pick(80)}% ${10 + pick(80)}%`);
+    }
+    panel.style.setProperty("--fd-wear-image", images.join(","));
+    panel.style.setProperty("--fd-wear-position", positions.join(","));
+    panel.dataset.fdWorn = "true";
+    const burred = panel.querySelectorAll(":scope > fd-screw")[pick(4)];
+    if (burred) burred.dataset.burred = "true";
+  }
+
   function screwAllPanels() {
-    document.querySelectorAll(PANEL_SELECTOR).forEach(addScrews);
+    document.querySelectorAll(PANEL_SELECTOR).forEach((panel) => {
+      addScrews(panel);
+      wearPanel(panel);
+    });
   }
 
   /* ------------------------------------------------------------------ */

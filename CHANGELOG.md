@@ -9,8 +9,62 @@ TruePanel follows semantic versioning. Stable release tags use the form `vMAJOR.
 Work toward **TruePanel 2.0.0**: features become installable modules, so a
 new install can start with the core and add only what fits the NAS.
 
+### Fixed
+
+- Downloads that arrived while you were away no longer vanish from the
+  dashboard. Cargo Bay only listed the last 24 hours, so anything older
+  dropped off whether or not it had reached a USB drive. Loadmaster now
+  lists every file waiting to be copied, however old, and Cargo Bay shows
+  the same count and which drives to plug in.
+- An unexpected error can no longer stop Loadmaster noticing arrivals until
+  the next restart. The page shows when the list was last checked.
+- The drive-failure guide no longer says USB copies are "up to date" when
+  TruePanel can't actually tell.
+- A drive that was wearing out while its pool was still online showed every
+  repair step as already confirmed, including "swap the drive" and
+  "rebuild". Steps now complete only once the old drive has been replaced or
+  dropped out. A drive is also no longer taken for a replacement when the
+  old drive's serial isn't known.
+- The fault card's main button ("See your next step" / "Show me how to fix
+  it") was blank in the Flightdeck skin because its text matched its fill.
+- Flight Logs no longer floats over the page, where it could cover "Hide
+  details". It now sits in a Records strip above the footer.
+
 ### Added
 
+- Home Assistant Link, an optional module. Home Assistant can read the NAS's
+  status, a problem sensor and key readings, enough to turn a light red on a
+  fault. Read-only, with no add-on or broker needed. The setup text is ready
+  to paste at `/home-assistant`. See `docs/HOME_ASSISTANT.md`.
+- Monthly Logbook (`/logbook`). One printable page per month: time watched,
+  alerts, hottest drive, storage growth, USB backups and a daily temperature
+  chart. TruePanel now keeps one small record per day for three years, so a
+  month can be written up long after the detailed readings are deleted. See
+  `docs/LOGBOOK.md`.
+- Flightdeck instruments. CPU, memory, hottest drive and network are now
+  round gauges with caution and warning arcs, and the drive bays are drawn as
+  the six trays on the front of the NAS, each with its light, temperature and
+  status. The System Resources card is replaced by the gauges in this skin.
+- Phone Alerts, an optional module. Faults are sent to your phone through
+  ntfy (free, no account) with what's wrong, what it affects and the first
+  step. One message per fault, one when it's fixed, quiet hours that
+  critical faults ignore, and a test button at `/alerts`. Off until you set
+  it up. See `docs/PHONE_ALERTS.md`.
+- Choose your features. The new Modules page (`/modules`, linked at the
+  bottom of Mission Control) lists every feature with what it adds and
+  needs, and handles requirements for you. The same choices are available
+  from `truepanel modules setup / add / remove / set / preset`, and in the
+  installer through a menu, `--preset` or `--modules`. Saves touch only the
+  `modules:` section, keep your comments and make a backup.
+- The front panel follows the installed module list: fan control, bay
+  lights, buzzer, LCD trend pages and Loadmaster stay off when their module
+  isn't installed.
+- Flightdeck wear marks. Panels now look like they have done some flying:
+  chipped corners and edges, screwdriver marks, faint scratches and polished
+  LCD keys. `/?wear=new`, `/?wear=used` (default) and `/?wear=veteran` pick
+  the amount per browser. Marks sit behind text, use neutral tones only, and
+  never appear on annunciators or fault displays. See
+  `docs/FLIGHTDECK_SKIN.md`.
 - Module catalog (`truepanel/modules/`), the first 2.0 step. Every feature
   is now described once: what it does, what it adds, what it requires, and
   its tier (Core, Recommended, Optional, Developer). Core is the LCD Flight
@@ -21,6 +75,25 @@ new install can start with the core and add only what fits the NAS.
   the choice; without it every feature stays installed, so existing
   installs are unchanged. Removing a module will unhook it rather than
   delete its code. See `docs/MODULES.md`.
+- Mission Control honours the installed module list. For a module that
+  isn't installed, its API routes and scripts answer 404
+  `module_not_installed`, its companion scripts aren't loaded, its panels
+  are hidden, its section is left out of `/api/v1/status`, and its
+  background work (Sonarr/Radarr polling, VPN container checks, activity
+  providers, AEGIS) doesn't run. AEGIS code is no longer imported unless
+  Reliability Intelligence is installed. `/api/v1/status` now carries a
+  `modules` object listing what's installed. Loadmaster stays off
+  everywhere unless its module is installed. Legacy configurations (no
+  `modules:` section) are unchanged.
+
+### Changed
+
+- Module catalog: Lifeline moves into the core Health & Fault View
+  module, because the fault view and health snapshot use it to name a
+  failed drive and gate its replacement checklist. Guided Recovery is now
+  the Pathfinder workflow alone. The VPN module is renamed Download VPN
+  Status and correctly describes the qBittorrent/Gluetun check it
+  performs.
 - Flightdeck skin, phase 1 (`flightdeck-skin.js`). Mission Control is now
   drawn as a hardware instrument panel. Every section is a screwed-in panel,
   every button is a raised key, and annunciators stay dark when normal and

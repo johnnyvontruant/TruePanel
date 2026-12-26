@@ -170,6 +170,18 @@ class ConfigurationPersistenceService:
         self,
         payload: Mapping[str, Any],
     ) -> None:
+        self._atomic_write_text(
+            yaml.safe_dump(
+                dict(payload),
+                sort_keys=False,
+                default_flow_style=False,
+            )
+        )
+
+    def _atomic_write_text(
+        self,
+        text: str,
+    ) -> None:
         parent = self.config_path.parent
         descriptor = None
         temporary_path = None
@@ -189,12 +201,7 @@ class ConfigurationPersistenceService:
                 encoding="utf-8",
             ) as handle:
                 descriptor = None
-                yaml.safe_dump(
-                    dict(payload),
-                    handle,
-                    sort_keys=False,
-                    default_flow_style=False,
-                )
+                handle.write(text)
                 handle.flush()
                 os.fsync(handle.fileno())
 

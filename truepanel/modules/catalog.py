@@ -54,6 +54,8 @@ class Module:
     # Existing truepanel.yaml switches this module governs. A feature
     # runs only when its module is installed AND its own switch is on.
     config_keys: tuple[str, ...] = field(default=())
+    # Mission Control page where this module is set up, if it has one.
+    setup_path: str = ""
 
     @property
     def removable(self) -> bool:
@@ -73,6 +75,7 @@ class Module:
             "needs": list(self.needs),
             "packages": list(self.packages),
             "config_keys": list(self.config_keys),
+            "setup_path": self.setup_path,
             "removable": self.removable,
         }
 
@@ -134,8 +137,11 @@ CATALOG: tuple[Module, ...] = (
             "Status lights and Master WARNING / CAUTION",
             "Friendly fault view with a guided checklist",
             "Storage and fan health alerts",
+            "Lifeline drive-failure handling: names the failed drive and its bay",
         ),
-        packages=("health", "guidance"),
+        # Lifeline is core: the fault view and health snapshot depend on it
+        # to name a failed drive and gate its replacement checklist.
+        packages=("health", "guidance", "lifeline", "sentinel.topology"),
         config_keys=(
             "mission_control.storage_health",
             "mission_control.fan_health",
@@ -211,7 +217,7 @@ CATALOG: tuple[Module, ...] = (
         ),
         adds=(
             "Fan profile controls in Mission Control",
-            "Bay LED fault and identify lights",
+            "Bay LED fault lights and Identify Bay",
             "Buzzer tones for warnings and critical alerts",
         ),
         needs=("Hardware that passes the compatibility check",),
@@ -230,15 +236,15 @@ CATALOG: tuple[Module, ...] = (
         version="1.0.0",
         summary="Walks you through fixing a fault and checks that it worked.",
         description=(
-            "Pathfinder tracks each fault from detection through repair "
-            "and verification. Lifeline adds careful, step-by-step "
-            "handling when a drive needs replacing."
+            "Pathfinder turns each fault into a recovery session that "
+            "remembers where you are, from reviewing it through repair "
+            "and verification, so you can pick up where you left off."
         ),
         adds=(
-            "Recovery sessions that remember where you are",
-            "Drive replacement workflow with bay identification",
+            "Recovery command deck in Mission Control",
+            "Recovery sessions that survive restarts",
         ),
-        packages=("guidance.sessions", "lifeline"),
+        packages=("guidance.sessions", "web.pathfinder_server"),
     ),
     Module(
         id="oracle",
@@ -301,7 +307,67 @@ CATALOG: tuple[Module, ...] = (
         adds=("CURRENT ACTIVITY panel in Mission Control",),
         packages=("activity",),
     ),
+    Module(
+        id="logbook",
+        name="Monthly Logbook",
+        tier=RECOMMENDED,
+        version="1.0.0",
+        summary="A one-page record of each month that you can print.",
+        description=(
+            "Writes up each month: how long TruePanel was watching, any "
+            "alerts, the hottest drive, storage growth and USB backups. "
+            "Daily records are kept for three years, long after the detailed "
+            "readings are gone."
+        ),
+        adds=(
+            "Logbook page, linked at the bottom of Mission Control",
+            "One small record per day, kept for three years",
+        ),
+        packages=("logbook",),
+        setup_path="/logbook",
+    ),
     # -------------------------------------------------------- optional
+    Module(
+        id="phone_alerts",
+        name="Phone Alerts",
+        tier=OPTIONAL,
+        version="1.0.0",
+        summary="Sends faults to your phone when you're not looking.",
+        description=(
+            "Sends a short message when something goes wrong: what it is, "
+            "what it affects and the first thing to do. Uses ntfy, which is "
+            "free and needs no account. Messages never include serial "
+            "numbers, addresses or file names."
+        ),
+        adds=(
+            "One message per fault, and one when it's fixed",
+            "Quiet hours, which critical faults ignore",
+            "A test button",
+        ),
+        needs=("The free ntfy app on your phone",),
+        packages=("alerts",),
+        config_keys=("phone_alerts",),
+        setup_path="/alerts",
+    ),
+    Module(
+        id="home_assistant",
+        name="Home Assistant Link",
+        tier=OPTIONAL,
+        version="1.0.0",
+        summary="Shows the NAS's health in Home Assistant.",
+        description=(
+            "Gives Home Assistant a status, a problem sensor and a few "
+            "readings, so a fault can turn a light red or show up on your "
+            "dashboard. Home Assistant can read TruePanel but can't control it."
+        ),
+        adds=(
+            "A problem sensor and seven more readings in Home Assistant",
+            "A page with the setup text ready to paste",
+        ),
+        needs=("Home Assistant on the same network",),
+        packages=("homeassistant",),
+        setup_path="/home-assistant",
+    ),
     Module(
         id="cargo_bay",
         name="Cargo Bay",
@@ -342,16 +408,17 @@ CATALOG: tuple[Module, ...] = (
     ),
     Module(
         id="vpn_status",
-        name="VPN Status",
+        name="Download VPN Status",
         tier=OPTIONAL,
         version="1.0.0",
-        summary="Shows whether Tailscale is connected.",
+        summary="Shows whether the qBittorrent download VPN is connected.",
         description=(
-            "Adds Tailscale connection state to Mission Control's network "
-            "readout, so you can see remote access is up."
+            "Checks the qBittorrent and Gluetun VPN containers and shows "
+            "in the network panel whether downloads are going through "
+            "the VPN."
         ),
         adds=("VPN state in the network panel",),
-        needs=("Tailscale installed on the NAS",),
+        needs=("qBittorrent running behind a Gluetun VPN container",),
         packages=("vpn_status",),
     ),
     # ------------------------------------------------------- developer

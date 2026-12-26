@@ -32,7 +32,7 @@ from .config import Settings
 from .dock import Dock, Docked, DockError
 from .identity import folder_keys, library_index
 from .link import CommandServer, plan_path_for, publish_plan, publish_status, reply
-from .plan import build_plan, pending_to_usb
+from .plan import build_plan, pending_to_usb, waiting_files
 from .run import RunContext, execute
 from .scan import Fingerprint, ScanError, scan
 from .state import DriveRecord, StateStore
@@ -149,6 +149,9 @@ class LoadmasterService:
         self.drive_summaries: list[dict[str, Any]] = []
         self.servarr_status: dict[str, str] = {}
         self.activity: list[dict[str, Any]] = self.store.recent_activity(30)
+        # When the waiting lists were last worked out, so a stalled check
+        # shows up as an old time instead of a stale number.
+        self.waiting_checked: float | None = None
         self._last_publish = 0.0
         self._published_plan: str | None = "unset"
         self._planning = False
@@ -208,6 +211,7 @@ class LoadmasterService:
                 "last_run": self.last_run,
                 "safe_to_remove": self.state in FINISHED,
                 "drives": self.drive_summaries,
+                "waiting_checked": self.waiting_checked,
                 "next_drive": next(
                     (d["name"] for d in self.drive_summaries if d.get("pending_files")),
                     None,
@@ -654,7 +658,11 @@ class LoadmasterService:
                 try:
                     nas = scan(drive.nas_path).files
                     files, size = pending_to_usb(nas, record.files)
-                    entry.update(pending_files=files, pending_bytes=size)
+                    entry.update(
+                        pending_files=files,
+                        pending_bytes=size,
+                        waiting=waiting_files(nas, record.files),
+                    )
                     self.capacity.record_nas(
                         drive.name, sum(fp.size for fp in nas.values())
                     )
@@ -667,22 +675,31 @@ class LoadmasterService:
         summaries.sort(key=lambda d: -(d.get("pending_bytes") or 0))
         with self._lock:
             self.drive_summaries = summaries
+            self.waiting_checked = time.time()
         self.publish()
 
     def _background(self) -> None:
         next_servarr = next_pending = 0.0
         while not self._stop.wait(5):
             now = time.monotonic()
+            # Each job is guarded on its own: this thread runs for months, and
+            # one bad read must not stop arrivals being noticed until restart.
             if self.servarr_poll and now >= next_servarr:
                 next_servarr = now + self.settings.servarr_poll_seconds
-                status = self.servarr_poll()
-                with self._lock:
-                    self.servarr_status = status
-                    self.activity = self.store.recent_activity(30)
-                self.publish()
+                try:
+                    status = self.servarr_poll()
+                    with self._lock:
+                        self.servarr_status = status
+                        self.activity = self.store.recent_activity(30)
+                    self.publish()
+                except Exception:  # noqa: BLE001 - try again next interval
+                    LOGGER.exception("Loadmaster arrivals check failed")
             if now >= next_pending and self.state != "COPYING":
                 next_pending = now + self.settings.pending_scan_seconds
-                self._refresh_drive_summaries()
+                try:
+                    self._refresh_drive_summaries()
+                except Exception:  # noqa: BLE001 - try again next interval
+                    LOGGER.exception("Loadmaster waiting-files check failed")
 
     def _dispatch(self, kind: str, payload: Any) -> None:
         try:

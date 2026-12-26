@@ -332,6 +332,53 @@ def test_rebuild_progress_and_earlier_steps_follow_machine_evidence():
     assert model["steps"][1]["confirmed"] is False  # passed, not machine-confirmed
 
 
+def test_wearing_drive_in_an_online_pool_has_no_repair_steps_done():
+    """A healthy pool is not proof of a repair that hasn't started."""
+    payload = _fixture()
+    payload["operator_guidance"] = [
+        {"code": "storage.smart_warning", "severity": "critical", "runtime": {"active": True}}
+    ]
+    for pool in payload["storage"]["pools"]:
+        pool["health"] = "ONLINE"
+    model = _build_model(payload)
+    assert model["kind"] == "fault"
+    assert not any(step["done"] for step in model["steps"])
+
+
+def test_a_drive_is_not_called_a_replacement_when_the_old_serial_is_unknown():
+    payload = _fixture()
+    payload["operator_guidance"] = [
+        {"code": "storage.smart_warning", "severity": "critical", "runtime": {"active": True}}
+    ]
+    payload["lifeline"]["sessions"][0]["original_fault"].pop("serial_last4")
+    payload["storage"]["devices"] = [
+        {"device": "sdc", "physical_bay": 3, "present": True, "serial_last4": "AAAA",
+         "pool": "tank", "zfs_state": "ONLINE"}
+    ]
+    for pool in payload["storage"]["pools"]:
+        pool["health"] = "ONLINE"
+    assert not any(step["done"] for step in _build_model(payload)["steps"])
+
+
+def test_backup_is_only_called_current_when_that_is_known():
+    payload = _fixture()
+    payload["cargo_bay"] = {"backup": {"tracking": False, "items": []}}
+    unknown = _build_model(payload)
+    assert "can't tell" in unknown["steps"][1]["body"]
+    assert not any("up to date" in item["text"] for item in unknown["protecting"])
+
+    payload["cargo_bay"]["waiting"] = {
+        "tracked": True, "files": 14, "bytes": 52_000_000_000,
+        "drives": [{"name": "TV A-M", "files": 14, "bytes": 52_000_000_000}],
+        "unknown_drives": [],
+    }
+    waiting = _build_model(payload)["steps"][1]["body"]
+    assert "14 new items (52 GB)" in waiting and "TV A-M" in waiting
+
+    payload["cargo_bay"]["waiting"].update(files=0, drives=[])
+    assert "up to date" in _build_model(payload)["steps"][1]["body"]
+
+
 def test_all_clear_without_active_guidance():
     payload = _fixture()
     payload["operator_guidance"] = []

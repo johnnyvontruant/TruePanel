@@ -412,6 +412,24 @@ def pending_to_usb(
     return len(files), sum(fp.size for fp in files)
 
 
+def waiting_files(
+    nas: dict[str, Fingerprint], record: dict[str, Fingerprint], limit: int = 200
+) -> list[dict[str, Any]]:
+    """The files behind :func:`pending_to_usb`, newest first.
+
+    Judged against what was last verified on the drive, never against a time
+    window, so a file stays listed until it has actually been copied.
+    """
+
+    waiting = [
+        {"path": path, "size": fp.size, "modified": fp.mtime_ns / 1e9}
+        for path, fp in nas.items()
+        if not fp.same_as(record.get(path))
+    ]
+    waiting.sort(key=lambda item: (-item["modified"], item["path"]))
+    return waiting[:limit]
+
+
 __all__ = [
     "Action",
     "DELETE_USB",
@@ -421,4 +439,5 @@ __all__ = [
     "build_plan",
     "digest",
     "pending_to_usb",
+    "waiting_files",
 ]

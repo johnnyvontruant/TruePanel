@@ -22,6 +22,11 @@ PIP_BOOTSTRAP_SHA256="71138adf1f4ca900cdb7d289c21b7494329f2332b6d85f0e1c42108c03
 usage() {
   printf 'Usage: %s [--dry-run] --root /mnt/POOL/DATASET/TruePanel\n' "$0"
   printf '       TRUEPANEL_INSTALL_ROOT=/mnt/POOL/DATASET/TruePanel %s [--dry-run]\n' "$0"
+  printf '%s\n' \
+    'Features:' \
+    '  --preset essentials|recommended|everything' \
+    '  --modules hardware_control,cargo_bay,...' \
+    '  With neither, a new install at a terminal shows a menu.'
 }
 
 
@@ -73,6 +78,7 @@ Actions a real install would perform:
   Create an isolated Python virtual environment and install requirements
   Use a pinned, hash-verified pip bootstrap wheel inside the venv when ensurepip is unavailable
   Create CLI wrapper: $bin_file
+  Ask which features to install (new installs at a terminal), or use --preset / --modules
   Install LCD service: $SERVICE_FILE
   Install Mission Control service: $MISSION_CONTROL_SERVICE_FILE
   Declare private persistent Lifeline state: /var/lib/truepanel/lifeline (mode 0700)
@@ -91,6 +97,9 @@ DRY RUN ONLY: no directories were created, no files were copied or written, no d
 EOF
 }
 
+MODULE_PRESET=""
+MODULE_LIST=""
+
 while [[ $# -gt 0 ]]
 do
   case "$1" in
@@ -108,6 +117,26 @@ do
     --dry-run)
       DRY_RUN=1
       shift
+      ;;
+    --preset)
+      case "${2:-}" in
+        essentials|recommended|everything) ;;
+        *)
+          printf 'Use --preset essentials, recommended or everything.\n' >&2
+          exit 2
+          ;;
+      esac
+      MODULE_PRESET="$2"
+      shift 2
+      ;;
+    --modules)
+      if [[ -z "${2:-}" || "$2" == --* ]]
+      then
+        printf 'Missing value for --modules (for example: hardware_control,cargo_bay).\n' >&2
+        exit 2
+      fi
+      MODULE_LIST="$2"
+      shift 2
       ;;
     -h|--help)
       usage
@@ -200,7 +229,9 @@ rsync -a --delete \
   "$SOURCE_ROOT/" "$INSTALL_DIR/"
 
 echo "Creating default configuration if needed..."
+NEW_CONFIG=0
 if [ ! -f "$INSTALL_DIR/truepanel.yaml" ]; then
+  NEW_CONFIG=1
   cat > "$INSTALL_DIR/truepanel.yaml" <<'YAML'
 theme_pack: default
 
@@ -348,6 +379,25 @@ exec "$PYTHON_BIN" "$INSTALL_DIR/truepanel.py" "\$@"
 CLI
 
 chmod +x "$BIN_FILE"
+
+# Features: flags win. A new install at a terminal gets the menu. Anything
+# else is left alone, so an existing choice is never changed by an upgrade.
+MODULES_CONFIG="$INSTALL_DIR/truepanel.yaml"
+if [[ -n "$MODULE_PRESET" ]]
+then
+  "$BIN_FILE" modules --config "$MODULES_CONFIG" preset "$MODULE_PRESET" \
+    || echo "Features not changed. Choose them later with: truepanel modules setup"
+elif [[ -n "$MODULE_LIST" ]]
+then
+  IFS=',' read -r -a MODULE_IDS <<< "$MODULE_LIST"
+  "$BIN_FILE" modules --config "$MODULES_CONFIG" set "${MODULE_IDS[@]}" \
+    || echo "Features not changed. Choose them later with: truepanel modules setup"
+elif [[ "$NEW_CONFIG" -eq 1 && -t 0 && -t 1 ]]
+then
+  echo
+  "$BIN_FILE" modules --config "$MODULES_CONFIG" setup \
+    || echo "Features not changed. Choose them later with: truepanel modules setup"
+fi
 
 echo "Installing Mission Control service..."
 cat > "$MISSION_CONTROL_SERVICE_FILE" <<SERVICE

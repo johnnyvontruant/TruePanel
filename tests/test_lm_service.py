@@ -379,6 +379,37 @@ def test_pending_summary_without_drive(svc):
     assert status["next_drive"] == "TV A-M"
 
 
+def test_old_arrivals_stay_listed_until_they_are_copied(svc):
+    """Away for weeks: files must not age out of the waiting list."""
+    put(svc.nas, "a.mkv", b"a")
+    plug(svc)
+    svc.press()
+    svc.drain()
+    month_ago = int((time.time() - 30 * 86400) * 1e9)
+    put(svc.nas, "Trip/S01E01.mkv", b"while away", mtime=month_ago)
+    svc._refresh_drive_summaries()
+    status = read_status(svc.settings.status_path)
+    assert [f["path"] for f in status["drives"][0]["waiting"]] == ["Trip/S01E01.mkv"]
+    assert status["waiting_checked"]
+
+
+def test_background_checks_survive_an_unexpected_error(svc, monkeypatch):
+    calls = []
+
+    def flaky():
+        calls.append(1)
+        if len(calls) >= 2:
+            svc._stop.set()
+        raise RuntimeError("unexpected")
+
+    monkeypatch.setattr(svc._stop, "wait", lambda _s: svc._stop.is_set())
+    monkeypatch.setattr(svc, "_refresh_drive_summaries", flaky)
+    object.__setattr__(svc.settings, "pending_scan_seconds", 0)
+    svc.servarr_poll = None
+    svc._background()
+    assert len(calls) == 2
+
+
 def test_stale_status_is_unavailable(tmp_path):
     path = tmp_path / "s.json"
     path.write_text(

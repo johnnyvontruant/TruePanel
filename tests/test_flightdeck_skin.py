@@ -82,6 +82,21 @@ def test_flightdeck_skin_script_is_presentation_only(server):
     assert "virtualLcdEnter" in source and "virtualLcdSelect" in source
 
 
+def test_wear_marks_can_be_switched_off_and_stay_behind_text(server):
+    _status, _content_type, script = _request(server, "/flightdeck-skin.js")
+    source = script.decode("utf-8")
+    for level in ("new: null", "used: {", "veteran: {"):
+        assert level in source
+    assert "truepanel-wear" in source
+    # Marks are background layers, and glass fault displays stay clean.
+    assert "background-image:var(--fd-wear-image)" in source
+    assert ".card:not(.health-advisory)" in source
+    # No warning or caution colors in the wear artwork.
+    artwork = source[source.index("function chip(") : source.index("function wearVariables(")]
+    for color in ("#FFB000", "#E02A1F", "--fd-amber", "--fd-red"):
+        assert color not in artwork
+
+
 @pytest.mark.parametrize(
     "name",
     [
@@ -116,3 +131,16 @@ def test_vendored_fonts_are_served(server, name):
 def test_font_route_refuses_anything_else(server, path):
     status, _content_type, _body = _request(server, path)
     assert status == 404
+
+
+def test_fault_button_text_is_not_overridden_by_the_link_color(server):
+    _status, _type, script = _request(server, "/flightdeck-skin.js")
+    assert b"a.ff-primary" in script
+
+
+def test_flight_logs_key_does_not_float_over_the_page(server):
+    _status, _type, script = _request(server, "/flight-logs.js")
+    source = script.decode("utf-8")
+    key_style = source[source.index("open.style.cssText") :].split("\n", 1)[0]
+    assert "position:fixed" not in key_style
+    assert "tpRecordsDeck" in source

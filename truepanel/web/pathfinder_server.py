@@ -10,14 +10,27 @@ from __future__ import annotations
 
 import json
 import re
+import time
 from http import HTTPStatus
 from urllib.parse import urlparse, parse_qs
 
+from truepanel import homeassistant
+from truepanel.alerts import (
+    AlertSettingsError,
+    PhoneAlertService,
+    SendError,
+    parse_settings,
+)
+from truepanel.alerts.settings import new_topic
+from truepanel.config.persistence import ConfigurationPersistenceError
+from truepanel.config.sections import write_section
 from truepanel.flight_logs import recent as recent_flight_logs
-
-from truepanel.aegis import AegisReliabilityEngine
 from truepanel.guidance.checklist import checklists_for_guidance
 from truepanel.guidance.sessions import RecoverySessionStore
+from truepanel.logbook import Logbook
+from truepanel.modules import selection_from_config
+from truepanel.modules import api as _modules_api
+from truepanel.modules import web as _modules_web
 
 from . import server as _server
 
@@ -66,6 +79,11 @@ _THEME_TOGGLE_SYNC_TAG = (
     _THEME_TOGGLE_SYNC_MARKER
     + b'\n<script src="/theme-toggle-sync.js" defer></script>\n'
 )
+_INSTRUMENTS_MARKER = b"<!-- truepanel-flightdeck-instruments -->"
+_INSTRUMENTS_TAG = (
+    _INSTRUMENTS_MARKER
+    + b'\n<script src="/flightdeck-instruments.js" defer></script>\n'
+)
 _FLIGHTDECK_SKIN_SCRIPT = "flightdeck-skin.js"
 _FLIGHTDECK_SKIN_MARKER = b"<!-- truepanel-flightdeck-skin -->"
 _FLIGHTDECK_SKIN_TAG = (
@@ -75,14 +93,99 @@ _FLIGHTDECK_SKIN_TAG = (
 # Fonts for the Flightdeck skin are vendored (SIL OFL 1.1, see static/fonts)
 # so the dashboard renders the same on a LAN or Tailscale with no internet.
 _FONT_DIR = STATIC_DIR / "fonts"
+# Stand-alone pages and the stylesheet they share.
+_PAGES = {
+    "/modules": "modules.html",
+    "/alerts": "alerts.html",
+    "/logbook": "logbook.html",
+    "/home-assistant": "home-assistant.html",
+}
+_MODULES_PATH = "/api/v1/modules"
+_MODULES_INTENT = "change-modules"
+_ALERTS_PATH = "/api/v1/phone-alerts"
+_ALERTS_INTENT = "change-phone-alerts"
+_ALERTS_TEST_INTENT = "test-phone-alerts"
 _FONT_NAME = re.compile(r"^[a-z0-9][a-z0-9-]{0,80}\.woff2$")
 
 
 class MissionControlRequestHandler(_server.MissionControlRequestHandler):
     """Add Pathfinder workflow UI and metadata transitions."""
 
+    def _module_blocked(self, parsed) -> bool:
+        """Answer 404 for a route owned by a module that isn't installed."""
+        module_id = _modules_web.module_for_path(parsed.path)
+        if module_id is None or self.server.module_selection.is_installed(module_id):
+            return False
+        self._json(
+            _modules_web.not_installed_payload(module_id),
+            status=HTTPStatus.NOT_FOUND,
+        )
+        return True
+
     def do_GET(self):
         parsed = urlparse(self.path)
+        if self._module_blocked(parsed):
+            return
+        if parsed.path in _PAGES:
+            self._page(_PAGES[parsed.path])
+            return
+        if parsed.path == "/faceplate.css":
+            self._static_file("faceplate.css", "text/css; charset=utf-8")
+            return
+        if parsed.path == "/flightdeck-instruments.js":
+            self._static_script("flightdeck-instruments.js", "instruments_unavailable")
+            return
+        if parsed.path == "/page-theme.js":
+            self._static_script("page-theme.js", "page_theme_unavailable")
+            return
+        if parsed.path == _MODULES_PATH:
+            self._json(
+                _modules_api.catalog_payload(
+                    self.server.config_path,
+                    self.server.module_selection,
+                    writes_enabled=self.server.allow_config_writes,
+                )
+            )
+            return
+        if parsed.path == "/api/v1/home-assistant":
+            snapshot = self.snapshot_service.status()
+            snapshot = dict(snapshot) if isinstance(snapshot, dict) else {}
+            storage = dict(snapshot.get("storage") or {})
+            storage["temperatures"] = _server.localize_drive_readings(
+                storage.get("temperatures"), self._device_bay_map()
+            )
+            snapshot["storage"] = storage
+            self._json(homeassistant.status_payload(snapshot))
+            return
+        if parsed.path == "/api/v1/home-assistant/setup":
+            self._json(
+                {
+                    "configuration": homeassistant.configuration(
+                        self.headers.get("Host", "")
+                    ),
+                    "automation": homeassistant.AUTOMATION,
+                }
+            )
+            return
+        if parsed.path == "/api/v1/logbook":
+            try:
+                month = parse_qs(parsed.query).get("month", [None])[0]
+                self._json(self.server.logbook.month(month))
+            except ValueError as error:
+                self._json(
+                    {"error": "invalid_month", "message": str(error)},
+                    status=HTTPStatus.BAD_REQUEST,
+                )
+            return
+        if parsed.path == _ALERTS_PATH:
+            self._json(
+                {
+                    **self.server.phone_alerts.public(),
+                    "writes_enabled": self.server.allow_config_writes,
+                    "suggested_topic": new_topic(),
+                }
+            )
+            return
         if parsed.path == "/api/v1/flight-logs":
             self._flight_logs(parsed)
             return
@@ -111,6 +214,17 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
 
     def do_POST(self):
         parsed = urlparse(self.path)
+        if self._module_blocked(parsed):
+            return
+        if parsed.path == _MODULES_PATH:
+            self._save_modules()
+            return
+        if parsed.path == _ALERTS_PATH:
+            self._save_phone_alerts()
+            return
+        if parsed.path == _ALERTS_PATH + "/test":
+            self._test_phone_alert()
+            return
         if parsed.path == _RECOVERY_TRANSITION_PATH:
             self._recovery_transition(parsed)
             return
@@ -150,9 +264,10 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
         for marker, tag in inherited:
             if marker not in body:
                 tags += tag
-        if _RECOVERY_MARKER not in body:
+        modules = self.server.module_selection
+        if _RECOVERY_MARKER not in body and modules.is_installed("guided_recovery"):
             tags += _RECOVERY_TAG
-        if _RELIABILITY_MARKER not in body:
+        if _RELIABILITY_MARKER not in body and modules.is_installed("reliability"):
             tags += _RELIABILITY_TAG
         if _FAULT_VIEW_MARKER not in body:
             tags += _FAULT_VIEW_TAG
@@ -160,9 +275,14 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
             tags += _THEME_TOGGLE_SYNC_TAG
         if b"<!-- truepanel-flight-logs -->" not in body:
             tags += _FLIGHT_LOGS_TAG
+        if _INSTRUMENTS_MARKER not in body:
+            tags += _INSTRUMENTS_TAG
         # The skin goes last so its stylesheet lands after every companion's.
         if _FLIGHTDECK_SKIN_MARKER not in body:
             tags += _FLIGHTDECK_SKIN_TAG
+        # Hide panels of modules that aren't installed (empty when all are).
+        if _modules_web.MODULES_MARKER not in body:
+            tags += _modules_web.dashboard_tag(modules)
 
         if tags:
             if b"</body>" in body:
@@ -171,6 +291,134 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
                 body += tags
 
         self._send(body, content_type="text/html; charset=utf-8")
+
+    def _static_file(self, filename, content_type):
+        try:
+            body = (STATIC_DIR / filename).read_bytes()
+        except OSError:
+            self._json({"error": "file_not_found"}, status=HTTPStatus.NOT_FOUND)
+            return
+        self._send(body, content_type=content_type)
+
+    def _page(self, filename):
+        self._static_file(filename, "text/html; charset=utf-8")
+
+    def _guarded_settings_body(self, intent, *, maximum=8192):
+        """Body of a settings change, or None once a refusal has been sent.
+
+        Same two locks as every other save: the operator must have allowed
+        configuration writes, and the page must say what it means to do.
+        """
+        if not self.server.allow_config_writes:
+            self._json(
+                {
+                    "error": "configuration_writes_disabled",
+                    "message": "Saving from the browser is switched off on this NAS.",
+                },
+                status=HTTPStatus.FORBIDDEN,
+            )
+            return None
+        if self.headers.get("X-TruePanel-Intent", "") != intent:
+            self._json(
+                {
+                    "error": "intent_required",
+                    "message": "This change needs to come from its TruePanel page.",
+                },
+                status=HTTPStatus.FORBIDDEN,
+            )
+            return None
+        return self._read_recovery_json(maximum=maximum)
+
+    def _save_modules(self):
+        body = self._guarded_settings_body(_MODULES_INTENT)
+        if body is None:
+            return
+        try:
+            result = _modules_api.save_modules(
+                self.server.config_path, body.get("installed")
+            )
+        except ValueError as error:
+            self._json(
+                {"error": "modules_rejected", "message": str(error)},
+                status=HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
+            return
+        except ConfigurationPersistenceError as error:
+            self._json(
+                {"error": "configuration_persistence_failed", "message": str(error)},
+                status=HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+            return
+        self._remember_section("modules", result["installed_section"])
+        self._json(result)
+
+    def _save_phone_alerts(self):
+        body = self._guarded_settings_body(_ALERTS_INTENT)
+        if body is None:
+            return
+        alerts = self.server.phone_alerts
+        # The page never receives the token, so "not sent" means "unchanged".
+        if "token" not in body:
+            body["token"] = alerts.settings.token
+        try:
+            settings = parse_settings(body)
+            write_section(
+                self.server.config_path, "phone_alerts", settings.to_config()
+            )
+        except AlertSettingsError as error:
+            self._json(
+                {"error": "phone_alerts_rejected", "message": str(error)},
+                status=HTTPStatus.UNPROCESSABLE_ENTITY,
+            )
+            return
+        except ConfigurationPersistenceError as error:
+            self._json(
+                {"error": "configuration_persistence_failed", "message": str(error)},
+                status=HTTPStatus.INTERNAL_SERVER_ERROR,
+            )
+            return
+        self._remember_section("phone_alerts", settings.to_config())
+        alerts.configure(settings)
+        self._json(alerts.public())
+
+    def _test_phone_alert(self):
+        if self.headers.get("X-TruePanel-Intent", "") != _ALERTS_TEST_INTENT:
+            self._json({"error": "intent_required"}, status=HTTPStatus.FORBIDDEN)
+            return
+        alerts = self.server.phone_alerts
+        if not alerts.settings.topic:
+            self._json(
+                {"error": "not_set_up", "message": "Save a topic first."},
+                status=HTTPStatus.CONFLICT,
+            )
+            return
+        now = time.monotonic()
+        if now - self.server.last_alert_test < 10:
+            self._json(
+                {"error": "too_soon", "message": "Wait a few seconds between tests."},
+                status=HTTPStatus.TOO_MANY_REQUESTS,
+            )
+            return
+        self.server.last_alert_test = now
+        try:
+            alerts.engine.test()
+        except SendError as error:
+            self._json(
+                {"error": "not_sent", "message": str(error)},
+                status=HTTPStatus.BAD_GATEWAY,
+            )
+            return
+        self._json({"sent": True})
+
+    def _remember_section(self, name, value):
+        """Keep the in-memory settings in step with the file.
+
+        Saving Night Mode writes the whole in-memory configuration back, so a
+        stale copy there would undo this change.
+        """
+        config = getattr(self.snapshot_service, "config", None)
+        if isinstance(config, dict):
+            config[name] = value
 
     def _font(self, name):
         # Only bare, lowercase .woff2 names that exist in static/fonts are
@@ -208,17 +456,21 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
         payload = self.snapshot_service.status()
         payload = {} if not isinstance(payload, dict) else dict(payload)
 
+        modules = self.server.module_selection
         guidance = payload.get("operator_guidance")
         cards = guidance if isinstance(guidance, list) else []
         store = self.server.recovery_session_store
-        cards = store.observe_snapshot(cards, payload)
+        if store is not None:
+            cards = store.observe_snapshot(cards, payload)
         payload["operator_guidance"] = cards
         # Persistent SMART Lifeline and Pathfinder enrich guidance after the
         # core health snapshot first materializes CHECKLIST. Rebuild CHECKLIST
         # from the final guidance cards so both API surfaces describe the same
         # evidence-bound repair session in the same response.
         payload["operator_checklists"] = checklists_for_guidance(cards)
-        payload["pathfinder_recovery"] = store.snapshot()
+        if store is not None:
+            payload["pathfinder_recovery"] = store.snapshot()
+        payload["modules"] = _modules_web.status_payload(modules)
 
         storage = payload.get("storage")
         storage = {} if not isinstance(storage, dict) else dict(storage)
@@ -245,6 +497,9 @@ class MissionControlRequestHandler(_server.MissionControlRequestHandler):
         )
         storage["bay_mirror"] = mirror
         payload["storage"] = storage
+        if self.server.aegis_reliability is None:
+            self._json(payload)
+            return
         try:
             payload["reliability"] = self.server.aegis_reliability.observe(payload)
         except (TypeError, ValueError, ArithmeticError):
@@ -378,6 +633,7 @@ class MissionControlServer(_server.MissionControlServer):
         *,
         recovery_session_store=None,
         aegis_reliability=None,
+        module_selection=None,
         **kwargs,
     ):
         super().__init__(
@@ -385,11 +641,54 @@ class MissionControlServer(_server.MissionControlServer):
             snapshot_service=snapshot_service,
             **kwargs,
         )
-        self.recovery_session_store = (
-            recovery_session_store or RecoverySessionStore()
+        # Installed modules are read once at start-up; adding or removing a
+        # module restarts Mission Control.
+        self.module_selection = module_selection or selection_from_config(
+            getattr(self.snapshot_service, "config", None)
         )
-        self.aegis_reliability = aegis_reliability or AegisReliabilityEngine()
+        self.recovery_session_store = None
+        if self.module_selection.is_installed("guided_recovery"):
+            self.recovery_session_store = (
+                recovery_session_store or RecoverySessionStore()
+            )
+        self.aegis_reliability = None
+        if self.module_selection.is_installed("reliability"):
+            if aegis_reliability is None:
+                # Imported here so AEGIS code never loads when not installed.
+                from truepanel.aegis import AegisReliabilityEngine
+
+                aegis_reliability = AegisReliabilityEngine()
+            self.aegis_reliability = aegis_reliability
+        self.logbook = None
+        if self.module_selection.is_installed("logbook"):
+            self.logbook = Logbook(
+                getattr(self.snapshot_service, "config", None),
+                bay_map=lambda: self.bay_mirror_provider.device_bay_map(),
+            )
+        self.phone_alerts = None
+        self.last_alert_test = float("-inf")
+        if self.module_selection.is_installed("phone_alerts"):
+            self.phone_alerts = PhoneAlertService(
+                (getattr(self.snapshot_service, "config", None) or {}).get(
+                    "phone_alerts"
+                ),
+                lambda: self.snapshot_service.status(),
+            )
         self.RequestHandlerClass = MissionControlRequestHandler
+
+    def start_background(self):
+        """Start work that carries on between page views."""
+        if self.phone_alerts is not None:
+            self.phone_alerts.start()
+        if self.logbook is not None:
+            self.logbook.start()
+
+    def server_close(self):
+        for name in ("phone_alerts", "logbook"):
+            worker = getattr(self, name, None)
+            if worker is not None:
+                worker.stop()
+        super().server_close()
 
 
 def serve(
@@ -421,6 +720,7 @@ def serve(
         host,
         port,
     )
+    server.start_background()
     try:
         server.serve_forever()
     except KeyboardInterrupt:

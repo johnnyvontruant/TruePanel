@@ -248,8 +248,8 @@ loadmaster:
 
 # Modules (TruePanel 2.0, docs/MODULES.md). While this stays commented out,
 # every feature remains installed exactly as before. To choose, uncomment
-# and list the non-core modules you want; `truepanel modules list` shows
-# them all.
+# and list the non-core modules you want, or use the Modules page in Mission
+# Control. `truepanel modules list` shows them all.
 # modules:
 #   installed:
 #     - hardware_control
