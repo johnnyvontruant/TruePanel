@@ -9,6 +9,9 @@ python3 -m truepanel.loadmaster selftest            check the setup on this NAS
                                                     (read-only; --hardware also
                                                     tests the drive and button
                                                     while TruePanel is stopped)
+python3 -m truepanel.loadmaster pin                 set the PIN for controlling
+                                                    Loadmaster from Mission
+                                                    Control (--clear removes it)
 python3 -m truepanel.loadmaster sound [TONE]        play one tone (or all) on the
                                                     PC speaker, to try them out
 """
@@ -16,6 +19,7 @@ python3 -m truepanel.loadmaster sound [TONE]        play one tone (or all) on th
 from __future__ import annotations
 
 import argparse
+import getpass
 import json
 import signal
 import subprocess
@@ -29,6 +33,7 @@ from truepanel.config.loader import load_config
 from . import build_service, load_settings
 from .identity import folder_keys, library_index
 from .link import read_status
+from .pin import PinError, PinGate
 from .plan import build_plan
 from .scan import scan
 from .state import StateStore
@@ -58,6 +63,32 @@ def _size(value: int) -> str:
     return str(value)
 
 
+def _pin(settings, *, clear: bool) -> int:
+    gate = PinGate(settings.state_dir)
+    try:
+        if clear:
+            print("PIN removed." if gate.clear() else "No PIN was set.")
+            print(
+                "Anyone who can open Mission Control can start a sync."
+                if settings.remote_start
+                else "Syncs start only from the Copy button on the NAS."
+            )
+            return 0
+        first = getpass.getpass("New PIN (4 to 12 digits): ")
+        if first != getpass.getpass("Same PIN again: "):
+            print("The PINs didn't match. Nothing was changed.")
+            return 1
+        gate.set(first)
+    except PinError as error:
+        print(f"{error} Nothing was changed.")
+        return 1
+    except OSError as error:
+        print(f"Could not save the PIN ({error}). Run this with sudo.")
+        return 1
+    print("PIN saved. Mission Control now asks for it to control Loadmaster.")
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python3 -m truepanel.loadmaster")
     parser.add_argument("--config", default="truepanel.yaml")
@@ -74,6 +105,8 @@ def main(argv: list[str] | None = None) -> int:
         help="also mount and write-test the drive and read the Copy button "
         "(only while TruePanel is stopped)",
     )
+    pin = sub.add_parser("pin")
+    pin.add_argument("--clear", action="store_true", help="remove the PIN")
     sound = sub.add_parser("sound")
     sound.add_argument(
         "tone", nargs="?", help="ready, start, done, clear, attention or failed"
@@ -99,6 +132,9 @@ def main(argv: list[str] | None = None) -> int:
     if args.command == "status":
         print(json.dumps(read_status(settings.status_path), indent=2, default=str))
         return 0
+
+    if args.command == "pin":
+        return _pin(settings, clear=args.clear)
 
     if args.command == "sound":
         from truepanel.hardware.buzzer import Buzzer

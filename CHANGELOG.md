@@ -38,6 +38,11 @@ new install can start with the core and add only what fits the NAS.
 
 ### Added
 
+- Start a sync from Mission Control with a PIN. Set one on the NAS with
+  `python3 -m truepanel.loadmaster pin`, and the Loadmaster page gets its
+  Start sync button, even with `remote_start: false`. Start, Stop, Eject,
+  Rescan and Adopt then all ask for the PIN. Five wrong tries lock the page
+  out for 5 minutes, then longer. The Copy button on the NAS never needs it.
 - The drive-failure guide now stops you picking the wrong disk. TrueNAS lists
   every unused disk by letter and size only, so a USB backup drive that's
   still plugged in looks just like the new drive, and choosing it would erase

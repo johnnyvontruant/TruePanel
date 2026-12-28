@@ -960,6 +960,8 @@ footer{text-align:center;color:var(--muted);padding:2.5rem 1rem 3rem;font-size:.
 .lm-review .lm-group{margin-top:.9rem}
 .lm-review .lm-other{display:block;color:var(--muted);font-size:.74rem}
 .lm-review .lm-ack{margin-right:auto;font-size:.8rem;color:var(--muted)}
+.lm-pin{width:min(380px,94vw)}
+.lm-pin input{width:100%;margin-top:.8rem;padding:.7rem .8rem;font-size:1.3rem;letter-spacing:.3em;text-align:center}
 @media (max-width:640px){
   .lm-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
   .lm-actions button{flex:1 1 calc(50% - .5rem)}
@@ -1000,6 +1002,19 @@ footer{text-align:center;color:var(--muted);padding:2.5rem 1rem 3rem;font-size:.
       <label class="lm-ack" id="lmReviewAckBox" hidden><input type="checkbox" id="lmReviewAck"> I have checked the files that will be removed</label>
       <button value="cancel" type="submit">Cancel</button>
       <button class="primary" id="lmReviewStart" type="button">Start sync</button>
+    </div>
+  </form>
+</dialog>
+<dialog class="lm-review lm-pin" id="lmPin" aria-labelledby="lmPinTitle">
+  <form method="dialog" id="lmPinForm">
+    <div class="lm-review-head">
+      <h3 id="lmPinTitle">Loadmaster PIN</h3>
+      <label class="lm-msg" for="lmPinInput" id="lmPinNote">Enter the PIN to control Loadmaster.</label>
+    </div>
+    <div class="lm-body"><input id="lmPinInput" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="12" autocomplete="off"></div>
+    <div class="lm-review-foot">
+      <button id="lmPinCancel" type="button">Cancel</button>
+      <button class="primary" type="submit">Continue</button>
     </div>
   </form>
 </dialog>
@@ -1090,9 +1105,19 @@ function render(s){
   $("lmFoot").textContent=[`Copy button: ${s.button||"off"}`,...svc].join(" · ");
 }
 async function refresh(){try{const r=await fetch("/api/v1/loadmaster",{cache:"no-store"});render(await r.json())}catch(e){render({available:false,state:"OFF",message:"Mission Control could not read Loadmaster status."})}}
-async function send(body){busy=true;render(status);$("lmNote").textContent="Sending…";
-  try{const r=await fetch("/api/v1/loadmaster/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});const d=await r.json();$("lmNote").textContent=d.message||(r.ok?"Done":"Refused")}
-  catch(e){$("lmNote").textContent="Loadmaster did not respond."}finally{busy=false;await refresh()}}
+// The PIN stays in this page's memory only, and is forgotten after 15 minutes.
+let pin="",pinTimer=0;
+function askPin(message){return new Promise(done=>{const box=$("lmPin"),input=$("lmPinInput");input.value="";$("lmPinNote").textContent=message||"Enter the PIN to control Loadmaster.";
+  const finish=v=>{box.onclose=null;if(box.open)box.close();input.value="";done(v)};
+  $("lmPinForm").onsubmit=e=>{e.preventDefault();if(input.value)finish(input.value)};$("lmPinCancel").onclick=()=>finish("");box.onclose=()=>finish("");box.showModal();input.focus()})}
+async function send(body){if(status&&status.pin_required&&!pin){pin=await askPin();if(!pin)return}
+  const answer=await post(pin?{...body,pin}:body);
+  if(answer&&["pin_required","pin_wrong"].includes(answer.status)){pin=await askPin(answer.message);if(pin)return send(body)}
+  else if(answer&&String(answer.status).startsWith("pin_"))pin="";
+  else if(pin){clearTimeout(pinTimer);pinTimer=setTimeout(()=>{pin=""},900000)}}
+async function post(body){let d=null;busy=true;render(status);$("lmNote").textContent="Sending…";
+  try{const r=await fetch("/api/v1/loadmaster/command",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});d=await r.json();$("lmNote").textContent=d.message||(r.ok?"Done":"Refused")}
+  catch(e){$("lmNote").textContent="Loadmaster did not respond."}finally{busy=false;await refresh()}return d}
 const ROWS=400;let reviewed=null;
 function group(title,items,row){const box=document.createElement("section");box.className="lm-group";const h=document.createElement("h4");h.textContent=title;const ul=document.createElement("ul");ul.className="lm-list";
   for(const x of items.slice(0,ROWS))ul.append(row(x));if(items.length>ROWS)ul.append(li("",`…and ${items.length-ROWS} more`,""));box.append(h,ul);return box}

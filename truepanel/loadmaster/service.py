@@ -32,6 +32,7 @@ from .config import Settings
 from .dock import Dock, Docked, DockError
 from .identity import folder_keys, library_index
 from .link import CommandServer, plan_path_for, publish_plan, publish_status, reply
+from .pin import PinGate
 from .plan import build_plan, pending_to_usb, waiting_files
 from .run import RunContext, execute
 from .scan import Fingerprint, ScanError, scan
@@ -122,6 +123,7 @@ class LoadmasterService:
         self.servarr_poll = servarr_poll
         self.sound = sound
         self.clock = clock
+        self.pin = PinGate(settings.state_dir)
         self.capacity = CapacityLog(settings.state_dir, clock=clock)
         self.smart_reader = smart_reader or check_disk
         self._checked: Docked | None = None  # the insertion already health-checked
@@ -218,7 +220,8 @@ class LoadmasterService:
                 ),
                 "servarr": self.servarr_status,
                 "button": button,
-                "remote_start": self.settings.remote_start,
+                "remote_start": self.remote_start,
+                "pin_required": self.pin.enabled,
                 "armed": bool(
                     plan and self.armed_digest and self.armed_digest == plan["digest"]
                 ),
@@ -449,8 +452,12 @@ class LoadmasterService:
 
     def handle(self, request: dict[str, Any]) -> dict[str, Any]:
         action, source = request["action"], request["source"]
+        if source == "web":
+            refused = self.pin.check(request.get("pin"))
+            if refused is not None:
+                return reply(False, *refused)
         if action == "start":
-            if source != "lcd" and not self.settings.remote_start:
+            if source != "lcd" and not self.remote_start:
                 return self._arm(request["digest"])
             return self.start(
                 request["digest"], source=source, confirmed=source == "web"
@@ -462,6 +469,12 @@ class LoadmasterService:
         if action == "rescan":
             return self.rescan()
         return self.adopt()
+
+    @property
+    def remote_start(self) -> bool:
+        """Setting a PIN is the owner's go-ahead to start syncs from the page."""
+
+        return self.settings.remote_start or self.pin.enabled
 
     def _arm(self, digest: str) -> dict[str, Any]:
         """Remote start is off: TruePanel may only confirm removals, and the
