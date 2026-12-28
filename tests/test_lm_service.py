@@ -891,3 +891,28 @@ def test_servarr_backlog_beyond_page_limit_logs_a_visible_gap(tmp_path, monkeypa
     assert len([e for e in activity if e["kind"] == "imported"]) == 200
     assert store.load_cursor("sonarr_history_id") == 450  # moves on, never loops
     assert client.pages_read == [1, 2]
+
+
+def test_check_with_nothing_to_copy_records_files_added_by_hand(svc):
+    put(svc.nas, "a.mkv", b"a")
+    plug(svc)
+    svc.press()
+    svc.drain()
+    svc.fake.present = []
+    svc.tick()
+
+    # The same file is put on both sides without Loadmaster.
+    put(svc.nas, "Runner/Runner.mkv", b"r")
+    put(svc.usb, "Runner/Runner.mkv", b"r")
+    plug(svc)
+    assert svc.state == "CLEAR"
+    status = read_status(svc.settings.status_path)
+    assert status["drives"][0]["pending_files"] == 0
+
+    # Deleting it from the NAS now removes it from the drive, not back again.
+    svc.fake.present = []
+    svc.tick()
+    (svc.nas / "Runner/Runner.mkv").unlink()
+    plug(svc)
+    assert svc.plan["summary"]["delete_usb_files"] == 1
+    assert svc.plan["summary"]["to_nas_files"] == 0

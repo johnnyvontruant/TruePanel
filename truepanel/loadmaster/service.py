@@ -124,6 +124,7 @@ class LoadmasterService:
         self.sound = sound
         self.clock = clock
         self.pin = PinGate(settings.state_dir)
+        self._record_changed = False
         self.capacity = CapacityLog(settings.state_dir, clock=clock)
         self.smart_reader = smart_reader or check_disk
         self._checked: Docked | None = None  # the insertion already health-checked
@@ -411,6 +412,9 @@ class LoadmasterService:
             self._planning = False
             if self.docked is docked and plan is not None and self.state != "COPYING":
                 self._apply_plan(docked, plan)
+        if self._record_changed:
+            self._record_changed = False
+            self._refresh_drive_summaries()
 
     def _apply_plan(self, docked: Docked, plan: dict[str, Any], note: str = "") -> None:
         self.plan, self.planned_at = plan, self.clock()
@@ -418,8 +422,7 @@ class LoadmasterService:
         if plan["state"] == "HOLD":
             self._set("HOLD", plan["reason"])
         elif plan["state"] == "CLEAR":
-            if plan["first_sync"]:
-                self._record_baseline(docked, plan)
+            self._record_in_sync(docked, plan)
             self._set("CLEAR", note or f"{docked.drive.name} is up to date.")
         elif plan["needs_confirmation"]:
             removals = summary["delete_usb_files"] + summary["retire_nas_files"]
@@ -430,15 +433,28 @@ class LoadmasterService:
         else:
             self._set("READY", note or "Press Copy to sync.")
 
-    def _record_baseline(self, docked: Docked, plan: dict[str, Any]) -> None:
-        """A first sync with nothing to copy still records what is in sync.
+    def _record_in_sync(self, docked: Docked, plan: dict[str, Any]) -> None:
+        """A check with nothing to copy still records what is in sync.
 
         Without it the drive would stay "never synced": later Radarr upgrades
-        would be held as TWO_VERSIONS instead of mirrored.
+        would be held as TWO_VERSIONS instead of mirrored. A file put on both
+        sides by hand would stay "waiting", and deleting it from the NAS later
+        would copy it back from the drive.
         """
 
         record = self.record
-        if record is None or record.known:
+        if record is None:
+            return
+        if record.known:
+            files = {k: v for k, v in record.files.items() if k not in plan["forget"]}
+            for path, value in plan["in_sync"].items():
+                fingerprint = Fingerprint.from_list(value)
+                if not fingerprint.same_as(files.get(path)):
+                    files[path] = fingerprint
+            if files != record.files:
+                record.files = files
+                self.store.save_record(docked.drive.key, record)
+                self._record_changed = True
             return
         record.files = {
             path: Fingerprint.from_list(value)
