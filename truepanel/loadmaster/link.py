@@ -7,6 +7,8 @@
   ``{"action": "start", "digest": "...", "confirm": true, "source": "web"}``
   ``{"action": "stop" | "eject" | "rescan" | "adopt", "source": "web" | "lcd"}``
 
+A web request also carries ``"pin"`` when one is set (see ``pin.py``).
+
 Neither channel imports hardware code, so Mission Control stays unprivileged.
 """
 
@@ -97,7 +99,7 @@ def validate(request: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None
 
     if not isinstance(request, dict):
         return None, reply(False, "invalid", "request must be a JSON object")
-    extra = set(request) - {"action", "source", "digest", "confirm"}
+    extra = set(request) - {"action", "source", "digest", "confirm", "pin"}
     if extra:
         return None, reply(
             False, "invalid", f"unknown fields: {', '.join(sorted(extra))}"
@@ -111,6 +113,11 @@ def validate(request: Any) -> tuple[dict[str, Any] | None, dict[str, Any] | None
     if source not in SOURCES:
         return None, reply(False, "invalid", "source must be web or lcd")
     clean = {"action": action, "source": source}
+    pin = request.get("pin")
+    if pin is not None:
+        if not isinstance(pin, str) or len(pin) > 32:
+            return None, reply(False, "invalid", "pin must be a short text")
+        clean["pin"] = pin
     if action == "start":
         digest = request.get("digest")
         if not isinstance(digest, str) or len(digest) != 64:

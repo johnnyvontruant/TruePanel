@@ -133,6 +133,14 @@ spelling rather than copied a second time.
   from Mission Control, and a **CONFIRM** sync takes both: **Confirm removals**
   in Mission Control (after reviewing the plan), then Copy on the NAS. The
   confirmation is tied to that exact plan; if anything changes, it lapses.
+* **Set a PIN** to start syncs from Mission Control without opening it to
+  everyone: run `sudo python3 -m truepanel.loadmaster pin` in the TruePanel
+  folder. Every Loadmaster button on the page then needs the PIN, and Start
+  sync is available even with `remote_start: false`. Five wrong tries lock the
+  page for 5 minutes, doubling up to an hour; the Copy button keeps working.
+  Only a salted hash is stored, in `state_dir/web-pin.json`. Mission Control
+  uses plain HTTP, so don't reuse a PIN that protects anything else.
+  `pin --clear` removes it.
 
 ## At the NAS: front panel
 
