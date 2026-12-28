@@ -98,6 +98,7 @@ Persistent recovery metadata that would be removed:
   $LIFELINE_STATE_DIR
   $PATHFINDER_STATE_DIR
   $PERSISTENT_STATE_DIR (when empty)
+  (history and sync records in $INSTALL_DIR-data are kept)
 
 TrueNAS integration that would be removed:
   TruePanel-managed i2c-dev POSTINIT task
@@ -323,6 +324,11 @@ rmdir "$RUNTIME_DIR" 2>/dev/null || true
 
 echo "Removing persistent recovery metadata..."
 rm -rf -- "$LIFELINE_STATE_DIR" "$PATHFINDER_STATE_DIR"
+if mountpoint -q "$PERSISTENT_STATE_DIR"
+then
+  umount "$PERSISTENT_STATE_DIR"
+  echo "Kept TruePanel's history and sync records in: $INSTALL_DIR-data"
+fi
 rmdir "$PERSISTENT_STATE_DIR" 2>/dev/null || true
 
 echo "Removing CLI wrapper..."

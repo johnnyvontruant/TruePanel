@@ -46,6 +46,56 @@ then
   exit 1
 fi
 
+# TrueNAS starts every system update with a fresh /var/lib, so anything kept
+# only there is lost: Loadmaster's sync records, history, logbook and drive
+# identities. Keep it in a folder beside the install, on the storage pool, and
+# mount that over /var/lib/truepanel at each boot.
+STATE_DIR="${TRUEPANEL_STATE_DIR:-/var/lib/truepanel}"
+DURABLE_DIR="${TRUEPANEL_DURABLE_DIR:-}"
+
+if [[ -z "$DURABLE_DIR" && "$ROOT_DIR" == /mnt/*/* ]]
+then
+  DURABLE_DIR="$ROOT_DIR-data"
+fi
+
+make_state_durable() {
+  if mountpoint -q "$STATE_DIR"
+  then
+    printf 'TruePanel records are on the storage pool: %s\n' "$DURABLE_DIR"
+    return 0
+  fi
+
+  # Nothing may write to the old folder while it is copied and covered.
+  if [[ "$SKIP_SYSTEMCTL" != "true" ]]
+  then
+    "$SYSTEMCTL_BIN" stop \
+      truepanel-mission-control.service \
+      truepanel.service 2>/dev/null || true
+  fi
+
+  install -d -m 0755 "$STATE_DIR" || return 1
+
+  if [[ ! -d "$DURABLE_DIR" ]]
+  then
+    # Copy under another name first, so a half-finished copy is never used.
+    rm -rf -- "$DURABLE_DIR.partial" || return 1
+    install -d -m 0755 "$DURABLE_DIR.partial" || return 1
+    cp -a -- "$STATE_DIR/." "$DURABLE_DIR.partial/" || return 1
+    mv -T -- "$DURABLE_DIR.partial" "$DURABLE_DIR" || return 1
+    printf 'Moved TruePanel records to the storage pool: %s\n' "$DURABLE_DIR"
+  fi
+
+  mount --bind -- "$DURABLE_DIR" "$STATE_DIR" || return 1
+  printf 'TruePanel records are on the storage pool: %s\n' "$DURABLE_DIR"
+}
+
+if [[ -n "$DURABLE_DIR" ]]
+then
+  # A failure here must not keep the dashboard and fan safety from starting.
+  make_state_durable || printf '%s\n' \
+    "WARNING: could not use $DURABLE_DIR. TruePanel records are on the system drive and will be lost at the next TrueNAS update." >&2
+fi
+
 install -d -m 0755 \
   "$SYSTEMD_DIR" \
   "$ENV_DIR"

@@ -279,7 +279,7 @@ own schedule (every 12 hours, not adjustable in its settings).
 | --- | --- | --- |
 | `enabled` | `false` | Turn Loadmaster on. |
 | `drives` | — | `name`, `nas_path`, optional `usb_folder` and `protected`. |
-| `state_dir` | `/var/lib/truepanel/loadmaster` | Drive records, activity log, receipts. |
+| `state_dir` | `/var/lib/truepanel/loadmaster` | Drive records, activity log, receipts. On TrueNAS this folder is kept on the storage pool, in `TruePanel-data` beside the install, so system updates don't erase it. |
 | `mount_root` | `/mnt/loadmaster` | Where drives are mounted. |
 | `remote_start` | `true` | Allow Start sync from Mission Control. `false`: only the Copy button starts a sync; Mission Control can still confirm a CONFIRM sync for Copy to start. |
 | `copy_button` | `true` | Use the front-panel Copy button. |
