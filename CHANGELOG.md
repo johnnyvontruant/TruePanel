@@ -11,6 +11,12 @@ new install can start with the core and add only what fits the NAS.
 
 ### Fixed
 
+- A TrueNAS update no longer wipes TruePanel's memory. Loadmaster's sync
+  records, temperature history, logbook and drive identities were kept in
+  `/var/lib/truepanel` on the system drive, which each TrueNAS update starts
+  afresh, so every USB drive went back to "First sync pending". They now live
+  beside the install on the storage pool (`TruePanel-data`). Existing records
+  are moved automatically the next time TruePanel starts.
 - Downloads that arrived while you were away no longer vanish from the
   dashboard. Cargo Bay only listed the last 24 hours, so anything older
   dropped off whether or not it had reached a USB drive. Loadmaster now
