@@ -11,6 +11,9 @@ new install can start with the core and add only what fits the NAS.
 
 ### Fixed
 
+- A file that was already on both the NAS and the USB drive could stay listed
+  as waiting after a check that found nothing to copy, and deleting it from
+  the NAS later would have copied it back. The check now records it as synced.
 - A TrueNAS update no longer wipes TruePanel's memory. Loadmaster's sync
   records, temperature history, logbook and drive identities were kept in
   `/var/lib/truepanel` on the system drive, which each TrueNAS update starts
